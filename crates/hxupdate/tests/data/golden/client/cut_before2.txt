@@ -1,0 +1,21 @@
+result: Err(SimCut("before-cmd:2"))
+--- log
+target Model, access ReadWrite, open stream 0x1001 -> 0x03ef
+reply timeout 60 s, 6.300000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+package: sha256=cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+> cmd 1 Hello [4 bytes] aa000001
+< Hello(67372033) [01040404]
+> cmd 3 Info [4 bytes] aa000003
+< Info([16, 3, 1, 0, 2, 0, 3, 1, 0]) [100000000300000001000000000000000200000000000000…(+12)]
+SIM-CUT before-cmd:2
+pipe: repeats=0 trailing=0 foreign=0
+--- wire
+9 lines, sha256 64d3e95b70b177649bcf334fe97248520802b25567f170c2421ced841f7ffc69
+--- unit
+handled [1, 3]
+violations []
+errors []
+boot Normal { host: 0 }

@@ -1,0 +1,589 @@
+schemaVersion: 3
+# Behaviour of the USB update and recovery client (hxupdate, FU-SDK-HXUPDATE), as crates/hxupdate implements it:
+# - SM-SDK-UPD-STREAM: one message-pipe stream (pipe::State, spec 08 section 6.2);
+# - SM-SDK-UPD-SESSION: one update-service session (client::Session, client::update, spec 08 section 7);
+# - SM-SDK-UPD-HOST-COPIES: the two host copies while an update writes them, with power cuts (client::write_order,
+#   check_twin, confirm_host; spec 08 section 7.6, formal/update/update.qnt hostCopyValid);
+# - SM-SDK-UPD-WRITE-GATE: the authorization of a write to a real unit (gate::check, gate::confirm, gate::authorize).
+behavior:
+  events:
+  # stream (spec 08 section 6.2)
+  - id: EVT-SDK-UPD-PEER-OPEN
+    name: Open of the unit received
+    requirements: [REQ-SDK-500]
+  - id: EVT-SDK-UPD-SEND-DATA
+    name: Data segment sent
+    requirements: [REQ-SDK-500]
+  - id: EVT-SDK-UPD-PEER-ACK
+    name: Acknowledgement of the unit received
+    requirements: [REQ-SDK-500]
+  - id: EVT-SDK-UPD-CLOSE-HANDSHAKE
+    name: Close sent and close of the unit received
+    requirements: [REQ-SDK-500]
+  - id: EVT-SDK-UPD-CLOSE-NOW
+    name: Close sent at once after a reply timeout
+    requirements: [REQ-SDK-504]
+  - id: EVT-SDK-UPD-STREAM-ERROR
+    name: Stream rule broken by the unit
+    requirements: [REQ-SDK-501]
+  # session (spec 08 section 7)
+  - id: EVT-SDK-UPD-SERVICE-OK
+    name: Update service reply received
+    requirements: [REQ-SDK-502]
+  - id: EVT-SDK-UPD-SERVICE-BAD
+    name: Unexpected service reply received
+    requirements: [REQ-SDK-502]
+  - id: EVT-SDK-UPD-INSPECTED
+    name: Commands 1 and 3 answered in an inspection
+    requirements: [REQ-SDK-505, REQ-SDK-051]
+  - id: EVT-SDK-UPD-BEGIN
+    name: Command 2 answered
+    requirements: [REQ-SDK-508]
+  - id: EVT-SDK-UPD-UNEXPECTED-UNIT
+    name: Unexpected unit identity found
+    requirements: [REQ-SDK-506]
+  - id: EVT-SDK-UPD-HOST-COPY-STALE
+    name: Host copy at another version found while the host records are kept
+    requirements: [REQ-SDK-507]
+  - id: EVT-SDK-UPD-SELECT
+    name: Record selected and opened
+    requirements: [REQ-SDK-508]
+  - id: EVT-SDK-UPD-FINISH-OK
+    name: Record verified by the unit (command 9 status 0)
+    requirements: [REQ-SDK-508]
+  - id: EVT-SDK-UPD-RECORD-REFUSED
+    name: Record refused by the unit
+    requirements: [REQ-SDK-509]
+  - id: EVT-SDK-UPD-END
+    name: Command 10 sent (or the stream closed in update mode)
+    requirements: [REQ-SDK-510]
+  - id: EVT-SDK-UPD-NO-REPLY
+    name: Reply timeout of a request expired
+    requirements: [REQ-SDK-504]
+  # host copies (spec 08 section 7.6)
+  - id: EVT-SDK-UPD-OPEN-HOST
+    name: Host copy opened by command 6 (its header zeroed)
+    requirements: [REQ-SDK-057]
+  - id: EVT-SDK-UPD-HOST-VERIFIED
+    name: Host copy verified by command 9 and confirmed by command 4
+    requirements: [REQ-SDK-057]
+  - id: EVT-SDK-UPD-POWER-CUT
+    name: Power cut
+    requirements: [REQ-SDK-057, REQ-SDK-512]
+  # write gate
+  - id: EVT-SDK-UPD-RISK-FLAG
+    name: Risk flag given
+    requirements: [REQ-SDK-051]
+  - id: EVT-SDK-UPD-LOG-FILE
+    name: Update log file given
+    requirements: [REQ-SDK-055]
+  - id: EVT-SDK-UPD-SIM-EVIDENCE
+    name: Passing simulator runs of the archive recorded
+    requirements: [REQ-SDK-052]
+  - id: EVT-SDK-UPD-PANEL-MATCH
+    name: Panel record version equal to the unit's
+    requirements: [REQ-SDK-053]
+  - id: EVT-SDK-UPD-RECORD3-ALLOWED
+    name: Record 3 unchanged or forced
+    requirements: [REQ-SDK-054]
+  - id: EVT-SDK-UPD-GATE-CHECK
+    name: Gate checks run
+    requirements: [REQ-SDK-051, REQ-SDK-052, REQ-SDK-053, REQ-SDK-054, REQ-SDK-055]
+  - id: EVT-SDK-UPD-CONFIRMED
+    name: Confirmation phrase typed
+    requirements: [REQ-SDK-051]
+  - id: EVT-SDK-UPD-NOT-CONFIRMED
+    name: Confirmation phrase not typed
+    requirements: [REQ-SDK-051]
+  machines:
+  - id: SM-SDK-UPD-STREAM
+    name: Message-pipe stream
+    owner: FU-SDK-HXUPDATE
+    initial: STATE-SDK-UPD-STREAM-OPENING
+    variables:
+    - {name: inFlight, type: Integer, initial: 0}
+    - {name: window, type: Integer, initial: 2}
+    - {name: timedOut, type: Boolean, initial: false}
+    states:
+    - id: STATE-SDK-UPD-STREAM-OPENING
+      name: Opening
+      requirements: [REQ-SDK-500]
+    - id: STATE-SDK-UPD-STREAM-OPEN
+      name: Open
+      requirements: [REQ-SDK-500]
+    - id: STATE-SDK-UPD-STREAM-CLOSED
+      name: Closed
+      final: true
+      requirements: [REQ-SDK-500, REQ-SDK-504]
+    - id: STATE-SDK-UPD-STREAM-ABORTED
+      name: Aborted
+      final: true
+      requirements: [REQ-SDK-501]
+    transitions:
+    - id: TR-SDK-UPD-STREAM-OPENED
+      from: STATE-SDK-UPD-STREAM-OPENING
+      to: STATE-SDK-UPD-STREAM-OPEN
+      on: EVT-SDK-UPD-PEER-OPEN
+      requirements: [REQ-SDK-500]
+    - id: TR-SDK-UPD-STREAM-SEND
+      from: STATE-SDK-UPD-STREAM-OPEN
+      to: STATE-SDK-UPD-STREAM-OPEN
+      on: EVT-SDK-UPD-SEND-DATA
+      guard: inFlight < window
+      effect: inFlight := inFlight + 1
+      requirements: [REQ-SDK-500]
+    - id: TR-SDK-UPD-STREAM-ACKED
+      from: STATE-SDK-UPD-STREAM-OPEN
+      to: STATE-SDK-UPD-STREAM-OPEN
+      on: EVT-SDK-UPD-PEER-ACK
+      guard: inFlight > 0
+      effect: inFlight := inFlight - 1
+      requirements: [REQ-SDK-500]
+    - id: TR-SDK-UPD-STREAM-CLOSE
+      from: STATE-SDK-UPD-STREAM-OPEN
+      to: STATE-SDK-UPD-STREAM-CLOSED
+      on: EVT-SDK-UPD-CLOSE-HANDSHAKE
+      guard: inFlight == 0
+      requirements: [REQ-SDK-500]
+    - id: TR-SDK-UPD-STREAM-CLOSE-NOW
+      from: STATE-SDK-UPD-STREAM-OPEN
+      to: STATE-SDK-UPD-STREAM-CLOSED
+      on: EVT-SDK-UPD-CLOSE-NOW
+      effect: timedOut := true
+      requirements: [REQ-SDK-504]
+    - id: TR-SDK-UPD-STREAM-ABORT-OPENING
+      from: STATE-SDK-UPD-STREAM-OPENING
+      to: STATE-SDK-UPD-STREAM-ABORTED
+      on: EVT-SDK-UPD-STREAM-ERROR
+      requirements: [REQ-SDK-501]
+    - id: TR-SDK-UPD-STREAM-ABORT-OPEN
+      from: STATE-SDK-UPD-STREAM-OPEN
+      to: STATE-SDK-UPD-STREAM-ABORTED
+      on: EVT-SDK-UPD-STREAM-ERROR
+      requirements: [REQ-SDK-501]
+    invariants:
+    - id: INV-SDK-UPD-WINDOW
+      expr: inFlight >= 0 and inFlight <= window
+      requirements: [REQ-SDK-500]
+    - id: INV-SDK-UPD-DRAINED-CLOSE
+      expr: in_state(STATE-SDK-UPD-STREAM-CLOSED) implies (inFlight == 0 or timedOut)
+      requirements: [REQ-SDK-500, REQ-SDK-504]
+  - id: SM-SDK-UPD-SESSION
+    name: Update-service session
+    owner: FU-SDK-HXUPDATE
+    initial: STATE-SDK-UPD-OPENING
+    variables:
+    - {name: recordsLeft, type: Integer, initial: 2}
+    - {name: refused, type: Boolean, initial: false}
+    - {name: begun, type: Boolean, initial: false}
+    states:
+    - id: STATE-SDK-UPD-OPENING
+      name: Opening the stream and selecting the service
+      requirements: [REQ-SDK-502]
+    - id: STATE-SDK-UPD-SELECTED
+      name: Service selected (commands 1 and 3 only)
+      requirements: [REQ-SDK-502, REQ-SDK-505]
+    - id: STATE-SDK-UPD-BEGUN
+      name: Update begun (command 2 answered), between records
+      requirements: [REQ-SDK-508]
+    - id: STATE-SDK-UPD-WRITING
+      name: Writing a record (select, open, chunks, finish)
+      requirements: [REQ-SDK-508]
+    - id: STATE-SDK-UPD-CLOSED
+      name: Closed without command 10
+      final: true
+      requirements: [REQ-SDK-505, REQ-SDK-506, REQ-SDK-507, REQ-SDK-511]
+    - id: STATE-SDK-UPD-ENDED
+      name: Ended with command 10
+      final: true
+      requirements: [REQ-SDK-510]
+    - id: STATE-SDK-UPD-DEAD
+      name: Ended by a fault (no reply, stream error, refused record)
+      final: true
+      requirements: [REQ-SDK-501, REQ-SDK-504, REQ-SDK-509]
+    transitions:
+    - id: TR-SDK-UPD-SERVICE-SELECTED
+      from: STATE-SDK-UPD-OPENING
+      to: STATE-SDK-UPD-SELECTED
+      on: EVT-SDK-UPD-SERVICE-OK
+      requirements: [REQ-SDK-502]
+    - id: TR-SDK-UPD-SERVICE-REFUSED
+      from: STATE-SDK-UPD-OPENING
+      to: STATE-SDK-UPD-DEAD
+      on: EVT-SDK-UPD-SERVICE-BAD
+      requirements: [REQ-SDK-502]
+    - id: TR-SDK-UPD-INSPECT-DONE
+      from: STATE-SDK-UPD-SELECTED
+      to: STATE-SDK-UPD-CLOSED
+      on: EVT-SDK-UPD-INSPECTED
+      requirements: [REQ-SDK-505, REQ-SDK-051]
+    - id: TR-SDK-UPD-REFUSE-BEFORE-BEGIN
+      from: STATE-SDK-UPD-SELECTED
+      to: STATE-SDK-UPD-CLOSED
+      on: EVT-SDK-UPD-UNEXPECTED-UNIT
+      effect: refused := true
+      requirements: [REQ-SDK-506]
+    - id: TR-SDK-UPD-BEGIN
+      from: STATE-SDK-UPD-SELECTED
+      to: STATE-SDK-UPD-BEGUN
+      on: EVT-SDK-UPD-BEGIN
+      effect: begun := true
+      requirements: [REQ-SDK-508]
+    - id: TR-SDK-UPD-REFUSE-UNIT-BEGUN
+      from: STATE-SDK-UPD-BEGUN
+      to: STATE-SDK-UPD-CLOSED
+      on: EVT-SDK-UPD-UNEXPECTED-UNIT
+      guard: recordsLeft == 2
+      effect: refused := true
+      requirements: [REQ-SDK-506, REQ-SDK-511]
+    - id: TR-SDK-UPD-REFUSE-HOST-STALE
+      from: STATE-SDK-UPD-BEGUN
+      to: STATE-SDK-UPD-CLOSED
+      on: EVT-SDK-UPD-HOST-COPY-STALE
+      guard: recordsLeft == 2
+      effect: refused := true
+      requirements: [REQ-SDK-507, REQ-SDK-511]
+    - id: TR-SDK-UPD-SELECT-RECORD
+      from: STATE-SDK-UPD-BEGUN
+      to: STATE-SDK-UPD-WRITING
+      on: EVT-SDK-UPD-SELECT
+      guard: recordsLeft > 0
+      requirements: [REQ-SDK-508]
+    - id: TR-SDK-UPD-RECORD-VERIFIED
+      from: STATE-SDK-UPD-WRITING
+      to: STATE-SDK-UPD-BEGUN
+      on: EVT-SDK-UPD-FINISH-OK
+      effect: recordsLeft := recordsLeft - 1
+      requirements: [REQ-SDK-508]
+    - id: TR-SDK-UPD-RECORD-REFUSED
+      from: STATE-SDK-UPD-WRITING
+      to: STATE-SDK-UPD-DEAD
+      on: EVT-SDK-UPD-RECORD-REFUSED
+      effect: refused := true
+      requirements: [REQ-SDK-509]
+    - id: TR-SDK-UPD-END
+      from: STATE-SDK-UPD-BEGUN
+      to: STATE-SDK-UPD-ENDED
+      on: EVT-SDK-UPD-END
+      guard: recordsLeft == 0
+      requirements: [REQ-SDK-510]
+    - id: TR-SDK-UPD-NO-REPLY-SELECTED
+      from: STATE-SDK-UPD-SELECTED
+      to: STATE-SDK-UPD-DEAD
+      on: EVT-SDK-UPD-NO-REPLY
+      requirements: [REQ-SDK-504]
+    - id: TR-SDK-UPD-NO-REPLY-BEGUN
+      from: STATE-SDK-UPD-BEGUN
+      to: STATE-SDK-UPD-DEAD
+      on: EVT-SDK-UPD-NO-REPLY
+      requirements: [REQ-SDK-504]
+    - id: TR-SDK-UPD-NO-REPLY-WRITING
+      from: STATE-SDK-UPD-WRITING
+      to: STATE-SDK-UPD-DEAD
+      on: EVT-SDK-UPD-NO-REPLY
+      requirements: [REQ-SDK-504]
+    - id: TR-SDK-UPD-STREAM-LOST
+      from: STATE-SDK-UPD-WRITING
+      to: STATE-SDK-UPD-DEAD
+      on: EVT-SDK-UPD-STREAM-ERROR
+      requirements: [REQ-SDK-501]
+    invariants:
+    - id: INV-SDK-UPD-RECORDS-BOUND
+      expr: recordsLeft >= 0 and recordsLeft <= 2
+      requirements: [REQ-SDK-508]
+    - id: INV-SDK-UPD-END-ALL
+      expr: in_state(STATE-SDK-UPD-ENDED) implies (begun and recordsLeft == 0 and not refused)
+      requirements: [REQ-SDK-510, REQ-SDK-511]
+    - id: INV-SDK-UPD-REFUSED-UNWRITTEN
+      expr: (in_state(STATE-SDK-UPD-CLOSED) and refused) implies recordsLeft == 2
+      requirements: [REQ-SDK-506, REQ-SDK-507, REQ-SDK-511]
+  - id: SM-SDK-UPD-HOST-COPIES
+    name: Host copies during an update with power cuts
+    owner: FU-SDK-HXUPDATE
+    initial: STATE-SDK-UPD-HC-BOTH-OLD
+    variables:
+    - {name: valid0, type: Boolean, initial: true}
+    - {name: valid1, type: Boolean, initial: true}
+    states:
+    - id: STATE-SDK-UPD-HC-BOTH-OLD
+      name: Both host copies valid at the old version
+      requirements: [REQ-SDK-057]
+    - id: STATE-SDK-UPD-HC-WRITING-1
+      name: Writing host copy 1 (its twin, copy 0, valid)
+      requirements: [REQ-SDK-057]
+    - id: STATE-SDK-UPD-HC-1-INVALID
+      name: Host copy 1 invalid after a cut, copy 0 valid
+      requirements: [REQ-SDK-057, REQ-SDK-512]
+    - id: STATE-SDK-UPD-HC-ONE-NEW
+      name: Host copy 1 verified at the new version
+      requirements: [REQ-SDK-057]
+    - id: STATE-SDK-UPD-HC-WRITING-0
+      name: Writing host copy 0 (its twin, copy 1, valid)
+      requirements: [REQ-SDK-057]
+    - id: STATE-SDK-UPD-HC-0-INVALID
+      name: Host copy 0 invalid after a cut, copy 1 valid
+      requirements: [REQ-SDK-057, REQ-SDK-512]
+    - id: STATE-SDK-UPD-HC-BOTH-NEW
+      name: Both host copies verified at the new version
+      final: true
+      requirements: [REQ-SDK-057]
+    transitions:
+    - id: TR-SDK-UPD-HC-OPEN-1
+      from: STATE-SDK-UPD-HC-BOTH-OLD
+      to: STATE-SDK-UPD-HC-WRITING-1
+      on: EVT-SDK-UPD-OPEN-HOST
+      guard: valid0
+      effect: valid1 := false
+      requirements: [REQ-SDK-057]
+    - id: TR-SDK-UPD-HC-REOPEN-1
+      from: STATE-SDK-UPD-HC-1-INVALID
+      to: STATE-SDK-UPD-HC-WRITING-1
+      on: EVT-SDK-UPD-OPEN-HOST
+      guard: valid0
+      effect: valid1 := false
+      requirements: [REQ-SDK-057]
+    - id: TR-SDK-UPD-HC-VERIFY-1
+      from: STATE-SDK-UPD-HC-WRITING-1
+      to: STATE-SDK-UPD-HC-ONE-NEW
+      on: EVT-SDK-UPD-HOST-VERIFIED
+      effect: valid1 := true
+      requirements: [REQ-SDK-057]
+    - id: TR-SDK-UPD-HC-CUT-1
+      from: STATE-SDK-UPD-HC-WRITING-1
+      to: STATE-SDK-UPD-HC-1-INVALID
+      on: EVT-SDK-UPD-POWER-CUT
+      requirements: [REQ-SDK-057, REQ-SDK-512]
+    - id: TR-SDK-UPD-HC-OPEN-0
+      from: STATE-SDK-UPD-HC-ONE-NEW
+      to: STATE-SDK-UPD-HC-WRITING-0
+      on: EVT-SDK-UPD-OPEN-HOST
+      guard: valid1
+      effect: valid0 := false
+      requirements: [REQ-SDK-057]
+    - id: TR-SDK-UPD-HC-REOPEN-0
+      from: STATE-SDK-UPD-HC-0-INVALID
+      to: STATE-SDK-UPD-HC-WRITING-0
+      on: EVT-SDK-UPD-OPEN-HOST
+      guard: valid1
+      effect: valid0 := false
+      requirements: [REQ-SDK-057]
+    - id: TR-SDK-UPD-HC-VERIFY-0
+      from: STATE-SDK-UPD-HC-WRITING-0
+      to: STATE-SDK-UPD-HC-BOTH-NEW
+      on: EVT-SDK-UPD-HOST-VERIFIED
+      effect: valid0 := true
+      requirements: [REQ-SDK-057]
+    - id: TR-SDK-UPD-HC-CUT-0
+      from: STATE-SDK-UPD-HC-WRITING-0
+      to: STATE-SDK-UPD-HC-0-INVALID
+      on: EVT-SDK-UPD-POWER-CUT
+      requirements: [REQ-SDK-057, REQ-SDK-512]
+    invariants:
+    - id: INV-SDK-UPD-HOST-COPY-VALID
+      expr: valid0 or valid1
+      requirements: [REQ-SDK-057]
+    - id: INV-SDK-UPD-DONE-BOTH-VALID
+      expr: in_state(STATE-SDK-UPD-HC-BOTH-NEW) implies (valid0 and valid1)
+      requirements: [REQ-SDK-057]
+  - id: SM-SDK-UPD-WRITE-GATE
+    name: Authorization of a write to a unit
+    owner: FU-SDK-HXUPDATE
+    initial: STATE-SDK-UPD-GATE-DRY-RUN
+    variables:
+    - {name: riskFlag, type: Boolean, initial: false}
+    - {name: logFile, type: Boolean, initial: false}
+    - {name: simEvidence, type: Boolean, initial: false}
+    - {name: panelMatch, type: Boolean, initial: false}
+    - {name: record3Ok, type: Boolean, initial: false}
+    - {name: confirmed, type: Boolean, initial: false}
+    states:
+    - id: STATE-SDK-UPD-GATE-DRY-RUN
+      name: Dry run (no write permitted)
+      requirements: [REQ-SDK-051]
+    - id: STATE-SDK-UPD-GATE-CHECKED
+      name: Checks passed, confirmation asked
+      requirements: [REQ-SDK-051, REQ-SDK-052, REQ-SDK-053, REQ-SDK-054, REQ-SDK-055]
+    - id: STATE-SDK-UPD-GATE-AUTHORIZED
+      name: Write authorized for this archive
+      final: true
+      requirements: [REQ-SDK-051]
+    - id: STATE-SDK-UPD-GATE-REFUSED
+      name: Write refused
+      final: true
+      requirements: [REQ-SDK-051, REQ-SDK-052, REQ-SDK-053, REQ-SDK-054]
+    transitions:
+    - id: TR-SDK-UPD-GATE-RISK-FLAG
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-DRY-RUN
+      on: EVT-SDK-UPD-RISK-FLAG
+      effect: riskFlag := true
+      requirements: [REQ-SDK-051]
+    - id: TR-SDK-UPD-GATE-LOG-FILE
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-DRY-RUN
+      on: EVT-SDK-UPD-LOG-FILE
+      effect: logFile := true
+      requirements: [REQ-SDK-055]
+    - id: TR-SDK-UPD-GATE-SIM-EVIDENCE
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-DRY-RUN
+      on: EVT-SDK-UPD-SIM-EVIDENCE
+      effect: simEvidence := true
+      requirements: [REQ-SDK-052]
+    - id: TR-SDK-UPD-GATE-PANEL-MATCH
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-DRY-RUN
+      on: EVT-SDK-UPD-PANEL-MATCH
+      effect: panelMatch := true
+      requirements: [REQ-SDK-053]
+    - id: TR-SDK-UPD-GATE-RECORD3
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-DRY-RUN
+      on: EVT-SDK-UPD-RECORD3-ALLOWED
+      effect: record3Ok := true
+      requirements: [REQ-SDK-054]
+    - id: TR-SDK-UPD-GATE-PASS
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-CHECKED
+      on: EVT-SDK-UPD-GATE-CHECK
+      guard: riskFlag and logFile and simEvidence and panelMatch and record3Ok
+      requirements: [REQ-SDK-051, REQ-SDK-052, REQ-SDK-053, REQ-SDK-054, REQ-SDK-055]
+    - id: TR-SDK-UPD-GATE-FAIL
+      from: STATE-SDK-UPD-GATE-DRY-RUN
+      to: STATE-SDK-UPD-GATE-REFUSED
+      on: EVT-SDK-UPD-GATE-CHECK
+      guard: not (riskFlag and logFile and simEvidence and panelMatch and record3Ok)
+      requirements: [REQ-SDK-051, REQ-SDK-052, REQ-SDK-053, REQ-SDK-054, REQ-SDK-055]
+    - id: TR-SDK-UPD-GATE-CONFIRM
+      from: STATE-SDK-UPD-GATE-CHECKED
+      to: STATE-SDK-UPD-GATE-AUTHORIZED
+      on: EVT-SDK-UPD-CONFIRMED
+      effect: confirmed := true
+      requirements: [REQ-SDK-051]
+    - id: TR-SDK-UPD-GATE-NO-CONFIRM
+      from: STATE-SDK-UPD-GATE-CHECKED
+      to: STATE-SDK-UPD-GATE-REFUSED
+      on: EVT-SDK-UPD-NOT-CONFIRMED
+      requirements: [REQ-SDK-051]
+    invariants:
+    - id: INV-SDK-UPD-AUTHORIZED-ALL
+      expr: in_state(STATE-SDK-UPD-GATE-AUTHORIZED) implies (riskFlag and logFile and simEvidence and panelMatch and
+        record3Ok and confirmed)
+      requirements: [REQ-SDK-051, REQ-SDK-052, REQ-SDK-053, REQ-SDK-054, REQ-SDK-055]
+  flows:
+  - id: FLOW-SDK-UPD-SESSION
+    title: One update-service session over the message pipe
+    kind: control
+    direction: outbound
+    frequency: on-demand
+    sourceRef: FU-SDK-HXUPDATE
+    destinationRef: FU-SDK-HXUPDATE
+    description: hxupdate opens a stream on the unit's message pipe, selects the update service, sends each request
+      and waits for its reply within the reply timeout, and logs every request and reply.
+    entry:
+    - send-request
+    exits:
+    - log-exchange
+    steps:
+    - id: send-request
+      kind: integration_call
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-USB-UPDATE
+      action: Encode the request (spec 08 section 7.4) and send it on the stream within the granted window.
+      dataOut:
+      - DO-SDK-UPD-REQUEST
+      next:
+      - take-reply
+      onError:
+      - log-exchange
+    - id: take-reply
+      kind: integration_call
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-USB-UPDATE
+      action: Receive the unit's transfers, check the stream rules and decode the reply of the request.
+      dataIn:
+      - DO-SDK-UPD-REPLY
+      next:
+      - log-exchange
+      onError:
+      - log-exchange
+    - id: log-exchange
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-LOG
+      action: Write the request, the reply and every anomaly to the update log.
+      dataOut:
+      - DO-SDK-UPDATE-LOG
+  - id: FLOW-SDK-UPD-QUALIFY
+    title: Qualify a package for a unit write with simulator evidence
+    kind: data
+    direction: internal
+    frequency: on-demand
+    sourceRef: ACT-UNIT-OWNER
+    destinationRef: FU-SDK-HXUPDATE
+    description: The owner sweeps the package against the reference unit over USB/IP, runs it in the simulator on the
+      unit's firmware, attests the simulator logs and the untouched partitions, and hxupdate records each run; the
+      write gate reads the records.
+    entry:
+    - sweep-reference
+    exits:
+    - gate-reads
+    steps:
+    - id: sweep-reference
+      kind: integration_call
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-REF-USBIP
+      action: Export the reference unit over USB/IP, update it through the client with a power cut at every cut
+        point, restart and check it.
+      dataOut:
+      - DO-SDK-UPD-REQUEST
+      dataIn:
+      - DO-SDK-UPD-REPLY
+      next:
+      - read-sim-log
+    - id: read-sim-log
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-SIM-LOG
+      action: Read the simulator logs of the run (commit, timing mode, late deliveries, boot-ROM and identity
+        reports, snapshots).
+      dataIn:
+      - DO-SDK-UPD-SIM-LOG
+      next:
+      - judge-sites
+    - id: judge-sites
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-KNOWN-SITES
+      action: Read the user's known-sites file and refuse a run with an access to unmodelled memory that the file does
+        not name, or without the file.
+      dataIn:
+      - DO-SDK-UPD-KNOWN-SITES
+      next:
+      - compare-images
+    - id: compare-images
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-EMMC-IMAGE
+      action: Compare the parent eMMC image with the image after each cut outside the written partitions, or check
+        that an image holds the package.
+      dataIn:
+      - DO-SDK-UPD-EMMC-IMAGE
+      next:
+      - record-run
+    - id: record-run
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-RUN-RECORDS
+      action: Append the run to the run record file, keyed by the archive SHA-256.
+      dataOut:
+      - DO-SDK-UPD-RUN-RECORD
+      next:
+      - gate-reads
+    - id: gate-reads
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPD-RUN-RECORDS
+      action: The write gate reads the run records of the archive and refuses a write that lacks a qualifying run.
+      dataIn:
+      - DO-SDK-UPD-RUN-RECORD

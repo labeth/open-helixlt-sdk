@@ -1,0 +1,19 @@
+[package]
+name = "helixlt-host-probe"
+description = "Bring-up probe: read-only board survey reported over USB and the console (docs/bringup-probe.md)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+build = "../m4/build.rs"
+
+[features]
+# Simulator only: leave with a semihosting exit code (never on a unit).
+semihosting-exit = []
+
+[dependencies]
+helixlt-bsp = { path = "../../../crates/helixlt-bsp", features = ["host"] }
+lpc43xx-hal = { path = "../../../crates/lpc43xx-hal", default-features = false, features = ["m4", "rt"] }
+lpc43xx-pac = { path = "../../../crates/lpc43xx-pac", default-features = false, features = ["m4", "rt", "critical-section"] }
+cortex-m = { version = "0.7.7", features = ["critical-section-single-core"] }
+cortex-m-rt = { version = "0.7.5", features = ["set-sp", "set-vtor"] }

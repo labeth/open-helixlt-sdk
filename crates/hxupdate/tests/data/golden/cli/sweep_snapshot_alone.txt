@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: results line 1: snapshot= and parent-log= go together
+--- file runs.txt
+(none)

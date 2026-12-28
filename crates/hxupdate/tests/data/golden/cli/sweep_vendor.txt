@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: the package needs a second record with at least 2 chunks
+--- file runs.txt
+(none)

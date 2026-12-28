@@ -1,0 +1,6 @@
+exit Some(0)
+--- stdout
+protocol id 0x04040401, info [10, 3, 1, 0, 2, 0, 3, 1, 0]
+partitions: not queried (hxupdate asks for them only once an update has begun)
+This shows only that the update service answers. In update mode, after an update that failed, the unit gives the same answers, and it does not say whether its partitions are valid, which firmware runs or which version its panel has. What tells is the unit itself: its normal screen, and that it plays.
+--- stderr

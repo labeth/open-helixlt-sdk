@@ -1,0 +1,4 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: <D>/none.img: No such file or directory (os error 2)

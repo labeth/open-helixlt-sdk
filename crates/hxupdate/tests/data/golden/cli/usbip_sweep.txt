@@ -1,0 +1,13 @@
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+warning[host-records] record 0: not installable: replaces the host firmware (and with it update mode), but the image does not declare a spec 08 §7 update service
+warning[host-records] record 1: not installable: replaces the host firmware (and with it update mode), but the image does not declare a spec 08 §7 update service
+warning[panel-version] record 3: the unit's panel version is unknown: pass --baseline <package the unit runs> (its record 3 gives the version) or --unit-panel-version (`hxupdate inspect` cannot report it)
+warning[record3] record 3: no baseline package to compare record 3 with: pass --baseline <package the unit runs>
+--- stderr
+hxupdate: a power-cut sweep against the firmware simulator at <ADDR> restarts the simulator for every cut: drive it with a script around `helixlt-sim --exact --emmc-cut-after-writes N --emmc-out` / `--emmc`, and record it with `hxupdate attest-sweep` (target `firmware-sweep`)
+--- file runs.txt
+(none)
+--- file u.log
+(none)

@@ -1,0 +1,25 @@
+# Host-controller firmware template: Cortex-M4 (m4/) and Cortex-M0APP (m0/) images for the LPC4350.
+# Its own workspace, built only for the embedded targets by `cargo xtask build` (the M0 image is
+# built first and embedded into the M4 ELF at 0x2000_0000).
+[workspace]
+resolver = "2"
+members = ["m4", "m0", "probe"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-or-later"
+version = "0.1.0"
+
+[profile.dev]
+opt-level = "s"
+codegen-units = 1   # the M4 image holds the DSP stream and has to fit in 128 KiB
+lto = true   # as in the release build, for the same reason: 10 KiB less
+debug = 2
+panic = "abort"
+
+[profile.release]
+opt-level = "s"
+debug = 2
+lto = true
+codegen-units = 1
+panic = "abort"

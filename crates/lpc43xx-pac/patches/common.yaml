@@ -1,0 +1,122 @@
+# Corrections to NXP's LPC43xx.svd (Keil.LPC4300_DFP 2.10.2), each citing UM10503 rev 1.7.
+# Applied to both the M4 and the M0 views.
+
+SCU:
+  # UM10503 Table 187 lists one SFS register per pin, at 0x80 * group + 4 * pin. The SVD models
+  # them as overlapping per-type arrays with clashing names, misses SFSP2_13 (0x134) and
+  # SFSP9_3 (0x49C), and cannot be generated into valid Rust. Replace them by one array indexed
+  # by 32 * group + pin, with the normal-drive fields of Table 188 plus EHD of Table 189 (bits
+  # 9..8, present only on the high-drive pins; reserved elsewhere).
+  _delete:
+    - "SFSP*"
+  _add:
+    SFS%s:
+      description: "Pin configuration register, index 32 * group + pin (UM10503 Tables 187-190)"
+      addressOffset: 0x0
+      dim: 512
+      dimIncrement: 0x4
+      size: 32
+      access: read-write
+      resetValue: 0x0
+      fields:
+        MODE:
+          description: "Select pin function (UM10503 Table 188)"
+          bitOffset: 0
+          bitWidth: 3
+        EPD:
+          description: "Enable pull-down resistor at pad"
+          bitOffset: 3
+          bitWidth: 1
+        EPUN:
+          description: "Disable pull-up resistor at pad (pull-up on at reset)"
+          bitOffset: 4
+          bitWidth: 1
+        EHS:
+          description: "Slew rate: 1 = fast (normal-drive and high-speed pins; Tables 188, 190)"
+          bitOffset: 5
+          bitWidth: 1
+        EZI:
+          description: "Input buffer enable"
+          bitOffset: 6
+          bitWidth: 1
+        ZIF:
+          description: "1 = input glitch filter disabled"
+          bitOffset: 7
+          bitWidth: 1
+        EHD:
+          description: "Drive strength of high-drive pins (UM10503 Table 189); reserved on others"
+          bitOffset: 8
+          bitWidth: 2
+
+# Fields whose enumeratedValues repeat a value name (names truncated in the SVD, e.g.
+# RISING_EDGES_ON_INPU for inputs 0..7), which svd2rust cannot turn into distinct variants.
+# Their enumerations are removed; the raw field accessors remain and drivers use the
+# encodings of the cited UM10503 tables.
+SCT:
+  CONFIG:
+    _clear: [CKSEL]            # Table 712
+GPDMA:
+  "C*CONTROL":
+    _clear: [DI, I]            # Table 346
+  "C*CONFIG":
+    _clear: [SRCPERIPHERAL, DESTPERIPHERAL, FLOWCNTRL]   # Table 347; request numbers Table 97
+SPIFI:
+  MCMD:
+    _clear: [FRAMEFORM]        # Table 450
+EMC:
+  "DYNAMICCONFIG*":
+    _clear: [MD]               # Table 429
+USB0:
+  USBSTS_H:
+    _clear: [PS, AS]           # USBSTS (host mode) bit description
+  # UM10503 Table 458: device controller capability parameters at 0x124 (bit description
+  # Table 463); the SVD omits it.
+  _add:
+    DCCPARAMS:
+      description: "Device controller capability parameters (UM10503 Table 463), read-only"
+      addressOffset: 0x124
+      size: 32
+      access: read-only
+      resetValue: 0x0
+CREG:
+  CREG0:
+    _clear: [SAMPLECTRL, WAKEUP0CTRL, WAKEUP1CTRL]   # Table 94
+  DMAMUX:
+    _clear: [DMAMUXPER1, DMAMUXPER2]                  # Table 97
+CGU:
+  FREQ_MON:
+    _clear: [CLK_SEL]          # FREQ_MON bit description
+  PLL1_CTRL:
+    _clear: [CLK_SEL]          # Table 134
+  BASE_AUDIO_CLK:
+    _clear: [CLK_SEL]          # Table 144
+  BASE_CGU_OUT0_CLK:
+    _clear: [CLK_SEL]          # Table 145
+  BASE_CGU_OUT1_CLK:
+    _clear: [CLK_SEL]
+UART1:
+  LSR:
+    _clear: [BI]               # UART1 LSR bit description
+I2S0:
+  TXMODE:
+    _clear: [TXCLKSEL]         # I2S TXMODE bit description
+  RXMODE:
+    _clear: [RXCLKSEL]         # I2S RXMODE bit description
+C_CAN1:
+  "IF*_MSK2":
+    _clear: [MDIR, MXTD]
+  "IF*_ARB2":
+    _clear: [MSGVAL]
+GIMA:
+  CTIN_3_IN:
+    _clear: [SELECT]
+
+SDMMC:
+  # UM10503 Table 353: the data FIFO is at 0x100 (and above); the SVD omits it.
+  _add:
+    DATA:
+      description: "Data FIFO read/write (UM10503 Table 353)"
+      addressOffset: 0x100
+      size: 32
+      access: read-write
+      resetValue: 0x0

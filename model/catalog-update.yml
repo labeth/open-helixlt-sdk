@@ -1,0 +1,70 @@
+schemaVersion: 3
+# Terms of the USB update and recovery client (hxupdate, FU-SDK-HXUPDATE) used by the EARS clauses of
+# requirements-update.yml and requirements.yml (REQ-SDK-050..057, REQ-SDK-500..516).
+catalog:
+  events:
+  - id: EVT-UPD-SESSION-OPENS
+    name: a session opens
+    definition: hxupdate opens a message-pipe stream to the unit's update service port (spec 08 section 7.2).
+  - id: EVT-UPD-INSPECT
+    name: the user inspects a unit
+    definition: The user runs hxupdate inspect against the simulator, a USB/IP address or a unit.
+  - id: EVT-UPD-LAST-RECORD-VERIFIED
+    name: the last record is verified
+    definition: The unit answers command 9 of the last record of the write order with status 0.
+  - id: EVT-UPD-SWEEP
+    name: the user runs a power-cut sweep
+    definition: The user runs hxupdate update with --sweep against the reference unit, in process or over USB/IP.
+  - id: EVT-UPD-EMMC-COMPARE
+    name: the user compares two eMMC images
+    definition: The user runs hxupdate emmc-compare on the parent image and the image after a power-cut run.
+  - id: EVT-UPD-IMAGE-CHECK
+    name: the user checks an eMMC image against a package
+    definition: The user runs hxupdate image-check on a raw eMMC image and a package.
+  states:
+  - id: CST-UPD-SESSION-OPEN
+    name: a session is open
+    definition: hxupdate has a message-pipe stream to the unit's update service that is neither closed nor
+      aborted.
+  - id: CST-UPD-WRITE-MODE-INACTIVE
+    name: unit write mode is inactive
+    definition: hxupdate runs without the explicit write flag and the typed confirmation of unit write mode
+      (CST-WRITE-MODE), so it does not write to a unit.
+  conditions:
+  - id: CND-UPD-STREAM-ERROR
+    name: the unit breaks the stream rules
+    definition: A transfer or message from the unit breaks spec 08 section 6 - a sequence gap, an acknowledgement
+      beyond the data sent, data beyond the granted window, reserved bits set, a message of another type or a
+      transfer without a whole message. An exact repeat of the last segment and bytes after the last whole message
+      of a transfer are dropped and logged, not errors.
+  - id: CND-UPD-NO-REPLY
+    name: the reply timeout of a request expires
+    definition: No complete reply arrives within the wall-clock reply timeout of the request (30 s on a unit, 30 min
+      on the simulator, more for commands 4, 5 and 9 by the bytes they read or write).
+  - id: CND-UPD-UNEXPECTED-UNIT
+    name: the unit reports an unexpected identity
+    definition: The unit reports another protocol id than spec 08 defines, another partition count than 16, or a
+      partition kind that differs from the spec 09 section 2.1 map.
+  - id: CND-UPD-HOST-COPY-STALE
+    name: a host copy of the unit lacks the package's version
+    definition: The command 4 reply for partition 0 or 1 reports the copy invalid or at another version than the
+      package's record of the same index.
+  - id: CND-UPD-CHUNK-REFUSED
+    name: the unit refuses a chunk
+    definition: The unit answers command 7 with a status other than 0 (checksum error, chunk number error or any
+      other status).
+  - id: CND-UPD-REFUSED-BEGUN
+    name: the update is refused after it has begun
+    definition: hxupdate refuses the update after it sent command 2 and before it sent command 5 for any record.
+  - id: CND-UPD-NO-SINGLE-UNIT
+    name: no single current unit is attached
+    definition: No unit, or more than one unit, is attached with the unit's vendor id, or the one attached
+      enumerates with the product id of firmware before 2.82.
+  - id: CND-UPD-HOST-NOT-STARTING
+    name: the host firmware of the unit fails to start
+    definition: The unit's start-up loader finds no host copy it accepts, or the copy it starts does not reach
+      normal operation or update mode.
+  - id: CND-UPD-FOREIGN-RECORD
+    name: a package for a unit holds a foreign record
+    definition: A record holds a program of this project, or it is not byte for byte the record of a package of the
+      unit's maker that the known-sites file names (the package itself, or the one given as its baseline).

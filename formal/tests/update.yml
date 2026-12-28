@@ -1,0 +1,10 @@
+# Verification manifest: formal/update/update.qnt (Quint), see tests/ohl.yml.
+spec: formal/update/update.qnt
+properties:
+  # updateModeReachable, hostCopyValid, completedAllValid, orderRules, completesFair
+  # TRLC-LINKS: REQ-SDK-057, REQ-SDK-050, REQ-SDK-056
+  - updateModeReachable
+  - hostCopyValid
+  - completedAllValid
+  - orderRules
+  - completesFair

@@ -1,0 +1,27 @@
+[package]
+name = "adsp2146x-defs"
+publish = false
+description = "ADSP-2146x SHARC register definitions for C, assembly and Rust, generated from one table (HWR rev 1.1)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[features]
+# The generator (`cargo run -p adsp2146x-defs --features gen --bin gen`).
+gen = ["dep:serde", "dep:toml"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"], optional = true }
+toml = { version = "0.8", optional = true }
+
+[dev-dependencies]
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+
+[[bin]]
+name = "gen"
+path = "src/bin/gen.rs"
+required-features = ["gen"]
+
+[lints]
+workspace = true

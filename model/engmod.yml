@@ -1,0 +1,241 @@
+schemaVersion: 3
+module:
+  path: github.com/labeth/open-helixlt-sdk/model@v0
+  version: v0.1.0
+  modelId: helixlt-sdk
+  title: open-helixlt-sdk engineering model
+  introduction: 'Everything needed to write, build, package, load and debug your own Helix LT firmware: register
+    access and drivers for its chips, the board support package, firmware templates, the update-package builder
+    and the USB update and recovery client - built and tested against open-helixlt-sim and open-sharc-toolchain.'
+  kind: system
+documents:
+  catalog: [catalog.yml, catalog-*.yml]
+  requirements: [requirements.yml, requirements-*.yml]
+  architecture: [architecture.yml, architecture-*.yml]
+  behavior: [behavior.yml, behavior-*.yml]
+  assurance: [assurance.yml]
+  compliance: [compliance.yml]
+  views: [views.yml]
+  decisions: [decisions.yml]
+dependencies:
+- alias: sim
+  path: github.com/labeth/open-helixlt-sim/model@v0
+  version: v0.1.0
+  publications:
+  - public
+- alias: tc
+  path: github.com/labeth/open-sharc-toolchain/model@v0
+  version: v0.1.0
+  publications:
+  - public
+lifecycle:
+  tier: product
+  bundles:
+  - foundation
+  - security
+  tierDecision: ADR-SDK-MODEL-TIER
+requirementLinks: strict
+publications:
+- id: public
+  architecture:
+  - FG-SDK-CHIPS
+  - FG-SDK-BOARD
+  - FG-SDK-DELIVERY
+  - FU-SDK-LPC43XX-PAC
+  - FU-SDK-LPC40XX-PAC
+  - FU-SDK-LPC43XX-HAL
+  - FU-SDK-LPC40XX-HAL
+  - FU-SDK-ADSP-DEFS
+  - FU-SDK-BSP
+  - FU-SDK-TEMPLATES
+  - FU-SDK-HXPKG
+  - FU-SDK-HXUPDATE
+  - FU-SDK-XTASK
+  - CAP-SDK-CHIP-ACCESS
+  - CAP-SDK-DRIVERS
+  - CAP-SDK-BOARD
+  - CAP-SDK-TEMPLATES
+  - CAP-SDK-PACKAGE
+  - CAP-SDK-UPDATE
+  - CAP-SDK-SAFETY
+  - CAP-SDK-PROVENANCE
+  - IF-SDK-PAC
+  - IF-SDK-HAL
+  - IF-SDK-BSP
+  - IF-SDK-DEFS
+  - IF-SDK-PACKAGE
+  - IF-SDK-USB-UPDATE
+  - IF-SDK-XTASK
+  - IF-SDK-PAC-LPC40XX
+  - IF-SDK-HAL-LPC40XX
+  - IF-SDK-TEMPLATES
+  - IF-SDK-UPDATE-CLI
+  - FU-SDK-POLICY
+  requirements:
+  - REQ-SDK-001
+  - REQ-SDK-002
+  - REQ-SDK-003
+  - REQ-SDK-010
+  - REQ-SDK-020
+  - REQ-SDK-022
+  - REQ-SDK-023
+  - REQ-SDK-024
+  - REQ-SDK-021
+  - REQ-SDK-030
+  - REQ-SDK-031
+  - REQ-SDK-040
+  - REQ-SDK-041
+  - REQ-SDK-042
+  - REQ-SDK-050
+  - REQ-SDK-051
+  - REQ-SDK-052
+  - REQ-SDK-053
+  - REQ-SDK-054
+  - REQ-SDK-055
+  - REQ-SDK-056
+  - REQ-SDK-057
+  - REQ-SDK-070
+  - REQ-SDK-071
+  - REQ-SDK-032
+  - REQ-SDK-300
+  - REQ-SDK-301
+  - REQ-SDK-302
+  - REQ-SDK-303
+  - REQ-SDK-304
+  - REQ-SDK-305
+  - REQ-SDK-306
+  - REQ-SDK-307
+  - REQ-SDK-400
+  - REQ-SDK-401
+  - REQ-SDK-422
+  # BSP (requirements-bsp.yml)
+  - REQ-SDK-200
+  - REQ-SDK-201
+  - REQ-SDK-202
+  - REQ-SDK-203
+  - REQ-SDK-204
+  - REQ-SDK-205
+  - REQ-SDK-206
+  - REQ-SDK-207
+  - REQ-SDK-208
+  - REQ-SDK-209
+  - REQ-SDK-210
+  - REQ-SDK-211
+  - REQ-SDK-212
+  - REQ-SDK-213
+  - REQ-SDK-214
+  - REQ-SDK-215
+  - REQ-SDK-216
+  - REQ-SDK-217
+  - REQ-SDK-218
+  - REQ-SDK-219
+  - REQ-SDK-220
+  - REQ-SDK-221
+  - REQ-SDK-222
+  - REQ-SDK-223
+  - REQ-SDK-224
+  - REQ-SDK-225
+  - REQ-SDK-226
+  - REQ-SDK-227
+  # HAL (requirements-hal.yml)
+  - REQ-SDK-101
+  - REQ-SDK-102
+  - REQ-SDK-103
+  - REQ-SDK-104
+  - REQ-SDK-105
+  - REQ-SDK-106
+  - REQ-SDK-107
+  - REQ-SDK-108
+  - REQ-SDK-109
+  - REQ-SDK-110
+  - REQ-SDK-111
+  - REQ-SDK-112
+  - REQ-SDK-113
+  - REQ-SDK-114
+  - REQ-SDK-115
+  - REQ-SDK-116
+  - REQ-SDK-117
+  - REQ-SDK-118
+  - REQ-SDK-119
+  - REQ-SDK-120
+  - REQ-SDK-121
+  - REQ-SDK-122
+  - REQ-SDK-123
+  - REQ-SDK-124
+  - REQ-SDK-125
+  - REQ-SDK-130
+  - REQ-SDK-131
+  - REQ-SDK-132
+  - REQ-SDK-133
+  - REQ-SDK-134
+  - REQ-SDK-135
+  - REQ-SDK-136
+  - REQ-SDK-137
+  # update session (requirements-update.yml)
+  - REQ-SDK-500
+  - REQ-SDK-501
+  - REQ-SDK-502
+  - REQ-SDK-503
+  - REQ-SDK-504
+  - REQ-SDK-505
+  - REQ-SDK-506
+  - REQ-SDK-507
+  - REQ-SDK-508
+  - REQ-SDK-509
+  - REQ-SDK-510
+  - REQ-SDK-511
+  - REQ-SDK-512
+  - REQ-SDK-513
+  - REQ-SDK-514
+  - REQ-SDK-515
+  - REQ-SDK-516
+  - REQ-SDK-517
+  - REQ-SDK-518
+  - REQ-SDK-519
+  - REQ-SDK-520
+  - REQ-SDK-521
+  - REQ-SDK-522
+  - REQ-SDK-523
+  - REQ-SDK-524
+  - REQ-SDK-525
+  - REQ-SDK-526
+  - REQ-SDK-527
+  - REQ-SDK-528
+  - REQ-SDK-529
+  - REQ-SDK-540
+  - REQ-SDK-541
+  - REQ-SDK-542
+  - REQ-SDK-543
+  - REQ-SDK-544
+  - REQ-SDK-545
+  - REQ-SDK-546
+  - REQ-SDK-547
+  - REQ-SDK-548
+  - REQ-SDK-549
+  - REQ-SDK-550
+  - REQ-SDK-551
+  - REQ-SDK-552
+  - REQ-SDK-553
+  - REQ-SDK-554
+  - REQ-SDK-555
+  - REQ-SDK-556
+  - REQ-SDK-557
+inferenceHints:
+  exclude:
+  - target/**
+  - crates/lpc43xx-pac/src/m4/**
+  - crates/lpc43xx-pac/src/m0/**
+  - crates/lpc40xx-pac/src/lpc178x/**
+  - crates/lpc40xx-pac/src/lpc407x/**
+health:
+  exclude:
+  - target/**
+  - fuzz/target/**
+  - crates/lpc43xx-pac/src/m4/**
+  - crates/lpc43xx-pac/src/m0/**
+  - crates/lpc40xx-pac/src/lpc178x/**
+  - crates/lpc40xx-pac/src/lpc407x/**
+  baseline:
+    file: health-baseline.json
+    decision: ADR-SDK-HEALTH-BASELINE
+  policyDecision: ADR-SDK-POAM-LOCATED

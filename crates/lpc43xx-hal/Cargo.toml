@@ -1,0 +1,23 @@
+[package]
+name = "lpc43xx-hal"
+publish = false
+description = "Small blocking drivers for the NXP LPC4350 (M4 and M0APP): clocks, pins, GPIO, UART, SSP, GPDMA, SD/MMC, LCD, I2S, timers, inter-core mailbox"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[features]
+default = ["m4"]
+# Core view, passed to lpc43xx-pac: exactly one.
+m4 = ["lpc43xx-pac/m4"]
+m0 = ["lpc43xx-pac/m0"]
+rt = ["lpc43xx-pac/rt"]
+
+[dependencies]
+lpc43xx-pac = { path = "../lpc43xx-pac", default-features = false }
+cortex-m = "0.7.7"
+embedded-hal = "1.0"
+embedded-io = "0.6"
+
+[lints]
+workspace = true

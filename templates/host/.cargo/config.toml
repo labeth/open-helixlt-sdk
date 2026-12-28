@@ -1,0 +1,6 @@
+[build]
+# leaves your directories out of the programs; needs a POSIX shell
+rustc-wrapper = "./rustc.sh"
+
+[target.'cfg(all(target_arch = "arm", target_os = "none"))']
+rustflags = ["-C", "link-arg=-Tlink.x"]

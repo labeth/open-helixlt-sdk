@@ -1,0 +1,100 @@
+# Pins that the software of this repository drives, per chip.
+# chip | pin | signal | source
+# Source: how it is known that the pin is an output of that chip on this board. "not recorded": the
+# named specification says output, but not from where that is known; such a pin has to be settled
+# before a program goes onto a unit. "never": the board drives the pin.
+
+# Pins that the board drives: never outputs of a DSP
+dsp1 | DAI1 | frame clock | never, spec 05 §1.1
+dsp1 | DAI4 | frame sync of I2S port 2 | never, spec 05 §1.1
+dsp1 | DAI7 | master clock | never, spec 05 §1.1
+dsp1 | DAI9 | bit clock of I2S port 2 | never, spec 05 §1.1
+dsp1 | DAI10 | frame sync of I2S port 1 | never, spec 05 §1.1
+dsp1 | DAI11 | bit clock of I2S port 1 | never, spec 05 §1.1
+dsp1 | DAI16 | frame sync of the TDM port | never, spec 05 §1.1
+dsp1 | DAI17 | bit clock of the TDM port | never, spec 05 §1.1
+dsp2 | DAI1 | frame clock | never, spec 05 §1.1
+dsp2 | DAI4 | frame sync of I2S port 2 | never, spec 05 §1.1
+dsp2 | DAI7 | master clock | never, spec 05 §1.1
+dsp2 | DAI9 | bit clock of I2S port 2 | never, spec 05 §1.1
+dsp2 | DAI10 | frame sync of I2S port 1 | never, spec 05 §1.1
+dsp2 | DAI11 | bit clock of I2S port 1 | never, spec 05 §1.1
+dsp2 | DAI16 | frame sync of the TDM port | never, spec 05 §1.1
+dsp2 | DAI17 | bit clock of the TDM port | never, spec 05 §1.1
+
+# Host, both cores (crates/helixlt-bsp/src/pins.rs, set up by host/mod.rs configure_pins)
+host | P3_0 | SSP0 clock to DSP 1 | not recorded, spec 03 §2
+host | P9_2 | SSP0 data to DSP 1 | not recorded, spec 03 §2
+host | P9_0 | DSP 1 chip select | not recorded, spec 03 §2
+host | PF_4 | SSP1 clock to DSP 2 | not recorded, spec 03 §2
+host | PF_7 | SSP1 data to DSP 2 | not recorded, spec 03 §2
+host | PF_5 | DSP 2 chip select | not recorded, spec 03 §2
+host | PE_1 | DSP 1 reset | not recorded, spec 03 §2
+host | PD_16 | DSP 2 reset | not recorded, spec 03 §2
+host | P3_2 | USB audio data (I2S0 transmit) | not recorded, spec 02 §8.2
+host | PF_10 | panel UART transmit | not recorded, spec 02 §8.3
+host | PE_15 | host ready to the panel | not recorded, spec 02 §8.3
+host | PF_1 | panel reset | not recorded, spec 02 §8.3
+host | P3_4 | MIDI OUT (UART1 transmit) | not recorded, spec 02 §8.4
+host | P6_7 | display power | not recorded, spec 07 §1.4
+host | P1_4 | unknown, high from the start | not recorded, spec 02 §8.7 (purpose UNVERIFIED)
+host | PF_9 | switch multiplexer select 0 | not recorded, spec 02 §8.6
+host | P4_0 | switch multiplexer select 1 | not recorded, spec 02 §8.6
+host | PF_8 | switch multiplexer select 2 | not recorded, spec 02 §8.6
+host | PA_3 | EXT AMP tip | not recorded, spec 10 §4
+host | P8_1 | EXT AMP ring | not recorded, spec 10 §4
+host | P4_1 | LCD | not recorded, spec 02 §8.5
+host | P4_2 | LCD | not recorded, spec 02 §8.5
+host | P4_3 | LCD | not recorded, spec 02 §8.5
+host | P4_4 | LCD | not recorded, spec 02 §8.5
+host | P4_5 | LCD | not recorded, spec 02 §8.5
+host | P4_6 | LCD | not recorded, spec 02 §8.5
+host | P4_7 | LCD | not recorded, spec 02 §8.5
+host | P4_8 | LCD | not recorded, spec 02 §8.5
+host | P4_9 | LCD | not recorded, spec 02 §8.5
+host | P4_10 | LCD | not recorded, spec 02 §8.5
+host | P7_0 | LCD | not recorded, spec 02 §8.5
+host | P7_1 | LCD | not recorded, spec 02 §8.5
+host | P7_2 | LCD | not recorded, spec 02 §8.5
+host | P7_3 | LCD | not recorded, spec 02 §8.5
+host | P7_4 | LCD | not recorded, spec 02 §8.5
+host | P7_5 | LCD | not recorded, spec 02 §8.5
+host | P7_6 | LCD | not recorded, spec 02 §8.5
+host | P7_7 | LCD | not recorded, spec 02 §8.5
+host | P8_3 | LCD | not recorded, spec 02 §8.5
+host | P8_4 | LCD | not recorded, spec 02 §8.5
+host | P8_5 | LCD | not recorded, spec 02 §8.5
+host | P8_6 | LCD | not recorded, spec 02 §8.5
+host | P8_7 | LCD | not recorded, spec 02 §8.5
+host | PB_0 | LCD | not recorded, spec 02 §8.5
+host | PB_1 | LCD | not recorded, spec 02 §8.5
+host | PB_2 | LCD | not recorded, spec 02 §8.5
+host | PB_3 | LCD | not recorded, spec 02 §8.5
+host | PB_4 | LCD | not recorded, spec 02 §8.5
+host | PB_5 | LCD | not recorded, spec 02 §8.5
+host | PB_6 | LCD | not recorded, spec 02 §8.5
+
+# DSP template (templates/dsp: src/ready.s, src/audio.c, src/link.c, include/board_dsp.h)
+dsp1 | FLAG3 | ready line | maker's firmware, in the simulator, not measured
+dsp1 | FLAG2 | unknown, held high | maker's firmware, in the simulator, not measured
+dsp1 | DPI2 | link data to the host (SPI MISO) | not recorded, spec 03 §1
+dsp2 | FLAG3 | ready line | maker's firmware, in the simulator, not measured
+dsp2 | FLAG2 | unknown, held high | maker's firmware, in the simulator, not measured
+dsp2 | DPI2 | link data to the host (SPI MISO) | not recorded, spec 03 §1
+
+# Panel (crates/helixlt-bsp/src/panel_pins.rs, templates/panel)
+panel | P0.2 | UART0 transmit to the host | not recorded, spec 06 §1.2
+panel | P3.0 | panel ready to the host | not recorded, spec 06 §1.2
+panel | P0.27 | I2C0 data, touch controller | not recorded, spec 06 §1.2
+panel | P0.28 | I2C0 clock, touch controller | not recorded, spec 06 §1.2
+panel | P3.23 | touch controller reset | not recorded, spec 06 §1.2
+panel | P3.24 | LED colour channel 1 | not recorded, spec 06 §1.2
+panel | P3.25 | LED colour channel 2 | not recorded, spec 06 §1.2
+panel | P3.26 | LED colour channel 3 | not recorded, spec 06 §1.2
+panel | P1.23 | LED colour channel 4 | not recorded, spec 06 §1.2
+panel | P1.24 | LED colour channel 5 | not recorded, spec 06 §1.2
+panel | P1.26 | LED colour channel 6 | not recorded, spec 06 §1.2
+panel | P3.5 | LED row select 0 | not recorded, spec 06 §1.2
+panel | P0.23 | LED row select 1 | not recorded, spec 06 §1.2
+panel | P3.6 | LED row select 2 | not recorded, spec 06 §1.2
+panel | P0.12 | LED driver enable | not recorded, spec 06 §1.2

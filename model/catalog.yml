@@ -1,0 +1,119 @@
+schemaVersion: 3
+catalog:
+  systems:
+  - id: SYS-SDK
+    name: SDK
+    definition: 'open-helixlt-sdk: chip access crates, drivers, the board support package, firmware templates, the
+      update-package builder and the USB update and recovery client.'
+    aliases:
+    - the SDK
+    - open-helixlt-sdk
+  dataTerms:
+  - id: TERM-PACKAGE
+    name: update package
+    definition: 'The update file per spec 01: header, records with CRC-32 and Fletcher pair, MD5.'
+  - id: TERM-UPDATE-LOG
+    name: update log
+    definition: The record of every operation hxupdate performed or would perform.
+  - id: TERM-WRITE-MODE
+    name: unit write mode
+    definition: The explicit, logged, confirmed mode in which hxupdate may write to a real unit.
+  events:
+  - id: EVT-PKG-BUILD
+    name: the developer builds a package
+    definition: The developer builds a package.
+  - id: EVT-PKG-READ
+    name: the developer reads a package
+    definition: The developer reads a package.
+  - id: EVT-UPDATE-START
+    name: the user starts an update
+    definition: The user starts an update.
+  - id: EVT-XTASK-RUN
+    name: the developer runs the xtask build
+    definition: The developer runs the xtask build.
+  - id: EVT-EMMC-STUCK
+    name: the eMMC makes no progress for ten times its typical access time from its CSD
+    definition: The eMMC makes no progress for ten times its typical access time from its CSD.
+  - id: EVT-UPD-MODE-POSSIBLE
+    name: a unit may be in update mode
+    definition: A unit may be in update mode.
+  - id: EVT-UPD-OTHER-VERSION
+    name: a valid partition of the unit has neither the baseline's version nor the package's
+    definition: A valid partition of the unit has neither the baseline's version nor the package's.
+  - id: EVT-UPD-LOG-REFUSED
+    name: the update log refuses a line before the first write
+    definition: The log file of an update cannot be written before the first write to the unit.
+  - id: EVT-UPD-COPY-DAMAGED
+    name: one host copy of the unit is damaged
+    definition: One host copy of the unit is damaged.
+  - id: EVT-UPD-NO-WAY-BACK
+    name: the gate would refuse the recovery of an update
+    definition: The gate would refuse the recovery of an update.
+  - id: EVT-INSPECT-END
+    name: the inspection of a unit ends
+    definition: The inspection of a unit ends.
+  - id: EVT-UPD-IMAGE-UNPROVEN
+    name: the simulator's log leaves open whether the named host image ran
+    definition: The log names no host image, another one or several, or the run began from a snapshot.
+  - id: EVT-UPD-NO-WAY-HOME
+    name: a host image of this project lacks an accepted simulator run of the return to the maker's package
+    definition: No accepted run shows that the image's update service took a whole package of the maker, with a
+      cut of the power at each place of the plan.
+  - id: EVT-BOOT-LENGTHS
+    name: a DSP boot stream has damaged lengths
+    definition: A length in the stream leads out of the stream, or a zero-fill leads out of the memory of the
+      DSP.
+  - id: EVT-IMAGE-OVERLAP
+    name: an image reaches the next used area of the storage
+    definition: The image reaches the header of the next partition or a volume.
+  - id: EVT-USB-TOO-LONG
+    name: a USB transfer is longer than one transfer descriptor carries from its address
+    definition: A USB transfer is longer than one transfer descriptor carries from its address.
+  - id: EVT-EMMC-BLOCK-DAMAGED
+    name: a block of an eMMC access arrives damaged
+    definition: A block of an eMMC access arrives damaged.
+  - id: EVT-EMMC-FAILS
+    name: an eMMC access fails
+    definition: An eMMC access fails.
+  - id: EVT-USB-HALT-CLEARED
+    name: the computer clears the halt of an endpoint
+    definition: The computer clears the halt of an endpoint.
+  - id: EVT-USB-WHOLE-PACKETS
+    name: a transfer of whole packets ends on an IN endpoint that is set up for it
+    definition: A transfer whose length is a multiple of the packet size ends on an IN endpoint that is set up
+      to mark such an end.
+  - id: EVT-UART-BYTE-LOST
+    name: a received byte is spoiled in a UART that sends
+    definition: A received byte arrives damaged or is lost in a UART that sends at the same time.
+  states:
+  - id: CST-UPDATE-RUNNING
+    name: an update is in progress
+    definition: hxupdate has begun an update session on a unit and not yet ended it.
+  - id: CST-WRITE-MODE
+    name: unit write mode is active
+    definition: hxupdate runs in its explicit, confirmed unit write mode.
+  - id: CST-UNIT-WRITTEN
+    name: a unit is written
+    definition: A unit is written.
+  - id: CST-OWN-UPDATE-MODE
+    name: a unit is in the update mode of this project's own firmware
+    definition: A unit is in the update mode of this project's own firmware.
+  conditions:
+  - id: CND-LINK-FRAME-LOST
+    name: a link frame fails
+    definition: A frame of the host-DSP link protocol does not arrive, or arrives with a failed integrity check.
+  - id: CND-DSP-UNRESPONSIVE
+    name: the DSP is unresponsive
+    definition: A DSP sends no valid link frame within the watchdog interval, or reports a fault on the link or the ready line.
+  - id: CND-PANEL-VERSION
+    name: the panel record version differs from the unit's panel version
+    definition: The package's panel record version differs from the panel firmware version the unit reports.
+  - id: CND-RECORD3
+    name: the package touches record 3
+    definition: The package contains or modifies record 3.
+  - id: CND-NO-SIM-RUN
+    name: the package lacks a passing simulator run
+    definition: No passing simulator run of the same package is logged.
+  - id: CND-PKG-CHECK-FAIL
+    name: a package check fails
+    definition: A CRC-32, Fletcher pair or MD5 check fails.

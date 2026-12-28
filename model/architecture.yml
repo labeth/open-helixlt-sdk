@@ -1,0 +1,273 @@
+schemaVersion: 3
+architecture:
+  functionalGroups:
+  - id: FG-SDK-CHIPS
+    name: Chip access
+    description: Register-access crates, drivers and register definitions for the board's chips.
+    prose: Register-access crates, drivers and register definitions for the board's chips.
+  - id: FG-SDK-BOARD
+    name: Board support and templates
+    description: The board support package and firmware templates for host, panel and DSP.
+    prose: The board support package and firmware templates for host, panel and DSP.
+  - id: FG-SDK-DELIVERY
+    name: Packaging and update
+    description: The update-package builder and reader, the USB update and recovery client, and the one-command
+      build.
+    prose: The update-package builder and reader, the USB update and recovery client, and the one-command build.
+  functionalUnits:
+  - id: FU-SDK-LPC43XX-PAC
+    name: LPC4350 register access
+    group: FG-SDK-CHIPS
+    prose: 'lpc43xx-pac: register access for the LPC4350 (M4 and M0 views), generated with svd2rust from NXP''s
+      public SVD, with every fix recorded. Coverage: M4 and M0APP views from the NXP SVD with recorded patches,
+      reproducible regeneration, layout tests.'
+    tags:
+    - crate:lpc43xx-pac
+  - id: FU-SDK-LPC40XX-PAC
+    name: Panel MCU register access
+    group: FG-SDK-CHIPS
+    prose: 'lpc40xx-pac: the same for the panel MCU (LPC177x/8x and LPC407x/8x). Coverage: LPC408x/407x and LPC178x/177x
+      from the NXP SVD with manual-checked patches.'
+    tags:
+    - crate:lpc40xx-pac
+  - id: FU-SDK-LPC43XX-HAL
+    name: LPC4350 drivers
+    group: FG-SDK-CHIPS
+    prose: 'lpc43xx-hal: clocks, pins, GPIO, UART, SSP, GPDMA, SD/MMC, LCD, I2S, USB device, timers, inter-core
+      mailbox. Coverage: not started.'
+    tags:
+    - crate:lpc43xx-hal
+  - id: FU-SDK-LPC40XX-HAL
+    name: Panel MCU drivers
+    group: FG-SDK-CHIPS
+    prose: 'lpc40xx-hal: clocks, pins, GPIO, UART, I2C, timers, ADC for the panel MCU. Coverage: clocks, IOCON,
+      GPIO, UART0, I2C0, touch, PWM1 LEDs, delay, input and LED logic.'
+    tags:
+    - crate:lpc40xx-hal
+  - id: FU-SDK-ADSP-DEFS
+    name: ADSP-2146x register definitions
+    group: FG-SDK-CHIPS
+    prose: 'adsp2146x-defs: register definitions for C and assembly (for the open SHARC toolchain), generated from
+      one table. Coverage: register table from the HWR/PGR and a generator for C/asm headers and Rust constants.'
+    tags:
+    - crate:adsp2146x-defs
+  - id: FU-SDK-BSP
+    name: Board support package
+    group: FG-SDK-BOARD
+    prose: 'helixlt-bsp: pin map, DSP link, panel link, eMMC map, LCD timing, LED and switch numbering, start state
+      (DSP resets held, I2S0 transmitter muted; not checked on a unit), from the open-helixlt specs. Coverage: host and panel pin maps, board constants,
+      panel and DSP link protocols, eMMC map.'
+    tags:
+    - crate:helixlt-bsp
+  - id: FU-SDK-TEMPLATES
+    name: Firmware templates
+    group: FG-SDK-BOARD
+    prose: 'templates/: host (Rust, M4 + M0), panel (Rust) and DSP (C + asm with the open toolchain) firmware, each
+      building and running in the simulator. Coverage: DSP hello world in C/asm (SPI-slave host link, echo, ready
+      line, SPORT pass-through); host and panel templates pending.'
+    tags:
+    - crate:templates
+  - id: FU-SDK-HXPKG
+    name: Update-package builder
+    group: FG-SDK-DELIVERY
+    prose: 'hxpkg: builds and reads update packages per spec 01 (records, CRC-32, the per-record Fletcher pair,
+      MD5), with byte-identical rebuild. Coverage: package reader, verifier, linter and builder per spec 01; interop
+      literals listed in docs/interop-literals.md. Documented in: docs/interop-literals.md (each literal with its
+      spec section).'
+    tags:
+    - crate:hxpkg
+  - id: FU-SDK-HXUPDATE
+    name: USB update and recovery client
+    group: FG-SDK-DELIVERY
+    prose: 'hxupdate: update and recovery over USB per spec 08 section 6; simulator first; a real unit only through
+      an explicit, logged, confirmed mode. Coverage: not started.'
+    tags:
+    - crate:hxupdate
+  - id: FU-SDK-XTASK
+    name: One-command build
+    group: FG-SDK-DELIVERY
+    prose: 'xtask: builds all images, packages them and runs the package in the simulator with one command. Coverage:
+      build/run skeleton with one module per template, DSP build.'
+    tags:
+    - crate:xtask
+  - id: FU-SDK-POLICY
+    name: Repository policy checks
+    group: FG-SDK-DELIVERY
+    prose: 'repo-policy: tests run in CI that check the repository against its own rules: the licence of every package and file,
+      every registry dependency recorded in docs/third-party.md, no vendor or vendor-product names (by hash), no
+      firmware images, vendor tool output, captures, impulse responses or build directories, and a source citation
+      in every modelling source file (exempt files listed with reasons).'
+    tags:
+    - crate:repo-policy
+  contract:
+    provides:
+    - id: CAP-SDK-CHIP-ACCESS
+      kind: capability
+      note: Give firmware typed access to every register of the board's chips, from public sources.
+    - id: CAP-SDK-DRIVERS
+      kind: capability
+      note: Provide small drivers for the peripherals the board uses.
+    - id: CAP-SDK-BOARD
+      kind: capability
+      note: Describe the board (pins, links, memory and storage maps, start state) once, from the open-helixlt
+        specs.
+    - id: CAP-SDK-TEMPLATES
+      kind: capability
+      note: Let a developer start host, panel and DSP firmware from templates that build and run in the simulator.
+    - id: CAP-SDK-PACKAGE
+      kind: capability
+      note: Build and read update packages exactly as spec 01 defines them.
+    - id: CAP-SDK-UPDATE
+      kind: capability
+      note: Update and recover a unit over USB, simulator first, never touching a unit without explicit confirmation.
+    - id: CAP-SDK-SAFETY
+      kind: capability
+      note: 'Protect a real unit from a bad write: dry-run by default, simulator run first, refusal of known-dangerous
+        packages.'
+    - id: CAP-SDK-PROVENANCE
+      kind: capability
+      note: Contain only what public documentation, the open-helixlt specs and our own work define.
+  actors:
+  - id: ACT-FW-DEVELOPER
+    name: Firmware developer
+    description: Writes host, panel or DSP firmware with the SDK.
+  - id: ACT-UNIT-OWNER
+    name: Unit owner
+    description: Owns the physical unit and confirms every write to it.
+  - id: ACT-MAINTAINER
+    name: SDK maintainer
+    description: Writes the SDK from public manuals and the specs.
+  referencedElements:
+  - id: REF-NXP-SVD
+    kind: standard
+    name: NXP public SVD files for LPC43xx and LPC40xx/LPC177x
+    publisher: NXP
+  - id: REF-UM10503
+    kind: standard
+    name: UM10503 LPC43xx User Manual
+    publisher: NXP
+  - id: REF-UM10562
+    kind: standard
+    name: UM10562 / UM10470 User Manuals
+    publisher: NXP
+  - id: REF-ADSP2146X-HWR
+    kind: standard
+    name: ADSP-214xx Hardware Reference and SHARC Programming Reference
+    publisher: Analog Devices
+  - id: REF-OPEN-HELIXLT-SPECS
+    kind: specification
+    name: open-helixlt specifications (spec 01 package, 06 panel, 08 USB, board facts)
+    publisher: open-helixlt
+  - id: REF-SVD2RUST
+    kind: external-tool
+    name: svd2rust
+    publisher: Rust Embedded Working Group
+  interfaces:
+  - id: IF-SDK-PAC
+    name: Register access API
+    protocol: Rust (svd2rust PACs)
+    owner: FU-SDK-LPC43XX-PAC
+  - id: IF-SDK-HAL
+    name: Driver API
+    protocol: Rust
+    owner: FU-SDK-LPC43XX-HAL
+  - id: IF-SDK-BSP
+    name: Board API
+    protocol: Rust
+    owner: FU-SDK-BSP
+  - id: IF-SDK-DEFS
+    name: DSP register headers
+    protocol: C and assembly include files
+    owner: FU-SDK-ADSP-DEFS
+  - id: IF-SDK-PACKAGE
+    name: Update package
+    protocol: Package file per spec 01
+    owner: FU-SDK-HXPKG
+  - id: IF-SDK-USB-UPDATE
+    name: USB update protocol
+    protocol: Vendor-class bulk message pipe per spec 08 section 6
+    owner: FU-SDK-HXUPDATE
+  - id: IF-SDK-XTASK
+    name: cargo xtask
+    protocol: CLI
+    owner: FU-SDK-XTASK
+  - id: IF-SDK-PAC-LPC40XX
+    name: Panel MCU register access API
+    protocol: Rust (svd2rust PACs)
+    owner: FU-SDK-LPC40XX-PAC
+  - id: IF-SDK-HAL-LPC40XX
+    name: Panel MCU driver API
+    protocol: Rust
+    owner: FU-SDK-LPC40XX-HAL
+  - id: IF-SDK-TEMPLATES
+    name: Firmware template build
+    protocol: Template source trees built by cargo (host, panel) and by sharc-cc and sharc-as (DSP)
+    owner: FU-SDK-TEMPLATES
+  - id: IF-SDK-UPDATE-CLI
+    name: hxupdate command line
+    protocol: CLI (dry run by default; a real unit only with explicit confirmation)
+    owner: FU-SDK-HXUPDATE
+  - id: IF-REF-NXP-SVD
+    name: NXP SVD device descriptions
+    protocol: CMSIS-SVD XML files
+    owner: REF-NXP-SVD
+  - id: IF-REF-SVD2RUST
+    name: svd2rust command line
+    protocol: CLI (SVD in, Rust register-access source out)
+    owner: REF-SVD2RUST
+  - id: IF-REF-UM10503
+    name: UM10503 register and peripheral chapters
+    protocol: Published manual, cited by section
+    owner: REF-UM10503
+  - id: IF-REF-UM10562
+    name: UM10562 / UM10470 register and peripheral chapters
+    protocol: Published manual, cited by section
+    owner: REF-UM10562
+  - id: IF-REF-ADSP2146X-HWR
+    name: ADSP-214xx register descriptions
+    protocol: Published manual, cited by section
+    owner: REF-ADSP2146X-HWR
+  - id: IF-REF-OPEN-HELIXLT-SPECS
+    name: open-helixlt specification sections
+    protocol: Specification documents, cited by spec and section
+    owner: REF-OPEN-HELIXLT-SPECS
+  dataObjects:
+  - id: DO-SDK-PACKAGE
+    name: Update package
+    termRef: TERM-PACKAGE
+  - id: DO-SDK-UPDATE-LOG
+    name: Update log
+    termRef: TERM-UPDATE-LOG
+  - id: DO-SDK-SVD
+    name: SVD device description
+  - id: DO-SDK-REGISTER-ACCESS
+    name: Register read or write
+  - id: DO-SDK-PERIPHERAL-IO
+    name: Peripheral configuration and data
+  - id: DO-SDK-BOARD-MAP
+    name: Board map (pins, links, memory and storage maps, start state)
+  - id: DO-SDK-DSP-HEADERS
+    name: DSP register headers
+  - id: DO-SDK-FIRMWARE-IMAGE
+    name: Firmware image
+  - id: DO-SDK-SOURCE-SECTION
+    name: Cited source section (manual or specification)
+  deploymentTargets:
+  - id: DEP-DEV-PC
+    name: Developer PC
+    environment: development
+  - id: DEP-UNIT
+    name: Helix LT unit (host, panel and DSPs)
+    environment: target
+  composition:
+    subsystems:
+    - id: SUB-SIMULATOR
+      name: open-helixlt-sim
+      dependency: sim
+      publication: public
+      description: Every template and package runs here before a unit.
+    - id: SUB-SHARC-TOOLCHAIN
+      name: open-sharc-toolchain
+      dependency: tc
+      publication: public
+      description: Builds the DSP templates and consumes adsp2146x-defs.

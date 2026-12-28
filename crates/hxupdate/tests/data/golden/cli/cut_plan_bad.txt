@@ -1,0 +1,4 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: --kind vendor-representative: full, or vendor-representative without --with-host

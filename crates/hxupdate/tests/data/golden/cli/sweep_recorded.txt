@@ -1,0 +1,6 @@
+exit Some(1)
+--- stdout
+cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98 target=firmware-sweep cuts=22 bricks=2 ok=false timing=exact late_calls=0 seq=spec3 plan=full:f73d7713d5c1f146c2512413493200d9958d04a3298388a865211b0f067dd67c sim=<SIM>@<SIM>/4bb03e531d4583c38afd29dd550c0295f868115d8524fde0ce1c5835c384375d inspect=reduced snap=- anom=3
+--- stderr
+--- file runs.txt
+cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98 target=firmware-sweep cuts=22 bricks=2 ok=false timing=exact late_calls=0 seq=spec3 plan=full:f73d7713d5c1f146c2512413493200d9958d04a3298388a865211b0f067dd67c sim=<SIM>@<SIM>/4bb03e531d4583c38afd29dd550c0295f868115d8524fde0ce1c5835c384375d inspect=reduced snap=- anom=3

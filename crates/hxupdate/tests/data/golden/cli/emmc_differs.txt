@@ -1,0 +1,4 @@
+exit Some(1)
+--- stdout
+untouched=1 partitions [5]
+--- stderr

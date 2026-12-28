@@ -1,0 +1,69 @@
+schemaVersion: 3
+# EARS vocabulary of the board support package (FU-SDK-BSP): the events, states and conditions its requirements
+# (model/requirements-bsp.yml and REQ-SDK-020..024) are written with.
+catalog:
+  events:
+  - id: EVT-BSP-BOARD-TAKE
+    name: the firmware takes the board
+    definition: The host firmware calls Board::take (or try_take), first thing after reset.
+  - id: EVT-BSP-DSP-BOOT
+    name: the firmware boots a DSP
+    definition: The host firmware boots one or both DSPs with a boot stream (dsp::boot, dsp::boot_one).
+  - id: EVT-BSP-PANEL-START
+    name: the firmware starts the panel
+    definition: The host firmware runs the normal panel start (PanelLink::start).
+  - id: EVT-BSP-PANEL-PROGRAM
+    name: the firmware reprograms the panel
+    definition: The host firmware writes a new panel image through the panel MCU's ROM bootloader (PanelLink::program).
+  - id: EVT-BSP-SWITCH-CHANGE
+    name: a switch changes state
+    definition: A sampled switch is pressed, released, or stays pressed for the hold time.
+  - id: EVT-BSP-EMMC-START
+    name: the firmware starts the eMMC
+    definition: The host firmware brings up the board's eMMC (BoardEmmc::init).
+  - id: EVT-BSP-STARTUP-CHECK
+    name: the firmware checks the partitions at start-up
+    definition: The host firmware reads the 16 firmware partition headers at start-up (BoardEmmc::startup_check).
+  - id: EVT-BSP-USB-CONTROL
+    name: the USB host sends a control request
+    definition: A SETUP packet arrives on the control endpoint of the board's USB device.
+  - id: EVT-BSP-USB-EJECT
+    name: the USB host ejects the drive
+    definition: The USB host sends START STOP UNIT with LoEj set and Start clear to the mass-storage drive.
+  - id: EVT-BSP-DISPLAY-START
+    name: the firmware starts the display
+    definition: The host firmware starts the LCD controller on a frame buffer (Board::start_lcd).
+  states:
+  - id: CST-BSP-DSP-LINK-UP
+    name: the DSP link is up
+    definition: The host-DSP link of a booted DSP is running (from the start of its epoch until the DSP is held again).
+  - id: CST-BSP-PANEL-RUNNING
+    name: the panel link is running
+    definition: The panel has sent its READY message since its last start.
+  - id: CST-BSP-PARTITION-UPDATE
+    name: a firmware partition is being updated
+    definition: A firmware partition has been opened for writing and its header not yet written (spec 08 section 7.8).
+  conditions:
+  - id: CND-BSP-PANEL-READ-TIMEOUT
+    name: a panel link read times out
+    definition: No byte of a partially received panel message arrives within the read timeout (spec 06 section 3.2).
+  - id: CND-BSP-PANEL-OUT-OF-STEP
+    name: the panel link is out of step
+    definition: A message from the panel broke off, or the panel's ready line has not had the level that the handshake
+      expects for more than 500 ms after a message to it, or for more than 1 ms without one.
+  - id: CND-BSP-PANEL-IMAGE-BAD
+    name: the panel image fails its checks
+    definition: The panel image fails a check of spec 06 section 2.1 (magic, size, checksum, reported version, code-read protection).
+  - id: CND-BSP-TX-QUEUE-FULL
+    name: a UART message exceeds the room of its transmit queue
+    definition: A panel link or MIDI message is longer than the free room of its transmit queue.
+  - id: CND-BSP-EMMC-WRITE-DENIED
+    name: the write policy forbids an eMMC write
+    definition: The sectors of an eMMC write lie outside what the selected write policy allows.
+  - id: CND-BSP-TWIN-INVALID
+    name: the twin host copy fails its check
+    definition: The other host-firmware copy (record 0 for record 1, record 1 for record 0) has no valid header, a wrong
+      checksum or no valid host image, or cannot be read.
+  - id: CND-BSP-MSC-OUT-OF-RANGE
+    name: a mass-storage command addresses a block outside the drive
+    definition: A READ(10) or WRITE(10) range does not lie wholly inside the exposed block device.

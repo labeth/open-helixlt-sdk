@@ -1,0 +1,18 @@
+# Cortex-M4 view: the SVD as published describes the M4 (UM10503 Table 75 interrupts).
+_include:
+  - common.yaml
+_modify:
+  cpu:
+    # UM10503 §1.2: the M4 has an MPU and a floating-point unit; the SVD says 0 for both.
+    fpuPresent: true
+    mpuPresent: true
+CREG:
+  # UM10503 Table 75: the SVD lacks the two inter-core interrupts.
+  _add:
+    _interrupts:
+      M0APP:
+        value: 1
+        description: "UM10503 Table 75: MAPP, latched TXEV of the Cortex-M0APP (M4-M0APP communication)"
+      M0SUB:
+        value: 50
+        description: "UM10503 Table 75: M0SUB, TXEV of the M0 subsystem core"

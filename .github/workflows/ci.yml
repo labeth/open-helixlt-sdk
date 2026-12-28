@@ -1,0 +1,568 @@
+# CI: Rust (fmt, clippy -D warnings, test), static analysis (scripts/lint.sh), dependency policy (cargo-deny) and the engineering model.
+# The sibling repositories are public; each job checks them out next to this one (docs/ci.md).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # heavy jobs (miri, fuzz, coverage, formal, memory-safety, full dsp tests) run weekly and by
+  # hand only; pushes run lint, unit tests and policy
+  schedule:
+    - cron: '17 2 * * 1'
+  workflow_dispatch:
+# bash fails a step when any command of a pipe fails
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  # not on main: the next run compares with the commit before it only, so what an ended run left out stays untested
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  CARGO_TERM_COLOR: always
+  RUST_VERSION: '1.94.0'          # also used on our own computers; change both together
+  NIGHTLY: nightly-2026-11-26     # Miri and cargo-fuzz only (docs/static-analysis.md)
+  EMG_COMMIT: 00d3f0ed0e1ac890475ecf0a38b512ed662c35fb   # engineering-model-go v0.22.0
+  # the compiler: the commit in the firmware's dsp/TOOLCHAIN_PIN
+  TOOLCHAIN_REF: 547b370b4e40e6430ab525c48f5593e1f8d9fbfc
+  DENY_VERSION: '0.22.3'          # cargo-deny; the place of --config differs between versions
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy
+          targets: thumbv7em-none-eabihf, thumbv7em-none-eabi, thumbv7m-none-eabi, thumbv6m-none-eabi
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0   # v2
+        with:
+          workspaces: open-helixlt-sdk -> target
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: ~/.cache/open-helixlt-registers/tools   # the tools only: two of the packs state no terms
+          key: registers-tools-${{ hashFiles('open-helixlt-sdk/scripts/registers.sh') }}
+      - name: Register code (made from NXP's files, not in the repository)
+        working-directory: open-helixlt-sdk
+        run: scripts/registers.sh
+      - name: fmt
+        working-directory: open-helixlt-sdk
+        run: scripts/lint.sh fmt   # this workspace's own packages only, not sibling path dependencies
+      - name: clippy
+        working-directory: open-helixlt-sdk
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: clippy (embedded targets)
+        working-directory: open-helixlt-sdk
+        run: scripts/lint.sh nostd   # the no_std crates for thumbv7em/thumbv7m/thumbv6m (NOSTD in the script)
+      - name: test
+        working-directory: open-helixlt-sdk
+        run: cargo test --workspace
+      - name: DSP template and OHL test on the simulated SHARC
+        working-directory: open-helixlt-sdk
+        # Builds open-sharc-toolchain and sharc-dbg (open-helixlt-sim) from the sibling checkouts,
+        # runs templates/dsp/test/ohl_test.c with the host cc and, compiled by sharc-cc, on the
+        # SHARC simulator (known-answer CRC shared with helixlt_bsp::ohl), then builds dsp.ldr.
+        run: cargo xtask build --only dsp
+      - name: DSP link resync test (reduced simulated board, --link-slip)
+        working-directory: open-helixlt-sdk
+        # Host + both DSPs only, the DSP stream built into the host image; the simulator slips
+        # each link by 1–3 16-bit frames during the echo window (≈ 2–3 min run after the builds).
+        run: cargo xtask link-test
+      - name: Panel link transmit test (simulated board, frames on the wire)
+        working-directory: open-helixlt-sdk
+        run: cargo xtask panel-test
+      - name: Watchdog reset test (simulated board)
+        working-directory: open-helixlt-sdk
+        run: cargo xtask wwdt-test
+      - name: Bring-up probe scenario (simulated board)
+        working-directory: open-helixlt-sdk
+        run: cargo xtask probe --sim
+      - name: Tools as they are passed on (no directory of the building computer in them)
+        working-directory: open-helixlt-sdk
+        run: cargo xtask tools
+
+  lint:
+    # The scripts/lint.sh steps not run above: the lint ratchet (lint-ratchet.toml), unused
+    # dependencies, spelling, shell, Python and workflow checks (docs/static-analysis.md).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0   # v2
+        with:
+          workspaces: open-helixlt-sdk -> target
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: ~/.cache/open-helixlt-registers/tools   # the tools only: two of the packs state no terms
+          key: registers-tools-${{ hashFiles('open-helixlt-sdk/scripts/registers.sh') }}
+      - name: Register code (made from NXP's files, not in the repository)
+        working-directory: open-helixlt-sdk
+        run: scripts/registers.sh
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b   # v2
+        with:
+          tool: cargo-machete@0.9.1,typos@1.40.0
+      - name: actionlint (a Go tool; the module checksum database verifies the pinned version)
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - uses: astral-sh/ruff-action@4919ec5cf1f49eff0871dbcea0da843445b837e6   # v3   # installs ruff; scripts/lint.sh runs it
+        with:
+          version: 0.17.8
+          args: --version
+      - name: clang-tidy, cppcheck (scripts/c-check.sh)
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy cppcheck
+      - name: ratchet, machete, typos, shellcheck, ruff, actionlint
+        working-directory: open-helixlt-sdk
+        env:
+          LINT_STRICT: '1'
+        run: scripts/lint.sh ratchet machete typos shell python actions c
+      - name: every script and every Rust test is called by a job
+        working-directory: open-helixlt-sdk
+        run: |
+          python3 -c 'import yaml' || python3 -m pip install --user --break-system-packages pyyaml
+          python3 scripts/test_reachable.py
+
+  miri:
+    # weekly and manual only
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Undefined-behaviour check of the unsafe code Miri can run (scripts/miri.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.NIGHTLY }}
+          components: miri, rust-src
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0   # v2
+        with:
+          workspaces: open-helixlt-sdk -> target
+          key: miri
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: ~/.cache/open-helixlt-registers/tools   # the tools only: two of the packs state no terms
+          key: registers-tools-${{ hashFiles('open-helixlt-sdk/scripts/registers.sh') }}
+      - name: Register code (made from NXP's files, not in the repository)
+        working-directory: open-helixlt-sdk
+        run: scripts/registers.sh
+      - name: miri
+        working-directory: open-helixlt-sdk
+        env:
+          MIRI_TOOLCHAIN: ${{ env.NIGHTLY }}
+        run: scripts/miri.sh
+
+  kani:
+    # weekly and manual only: Kani proofs of the unsafe code's bounds (scripts/kani.sh)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: ~/.cache/open-helixlt-registers/tools   # the tools only: two of the packs state no terms
+          key: registers-tools-${{ hashFiles('open-helixlt-sdk/scripts/registers.sh') }}
+      - name: Register code (made from NXP's files, not in the repository)
+        working-directory: open-helixlt-sdk
+        run: scripts/registers.sh
+      - name: Install Kani
+        # the version docs/static-analysis.md records
+        run: |
+          if ! command -v cargo-kani >/dev/null; then
+            cargo install --locked kani-verifier --version 0.68.0
+            cargo kani setup
+          fi
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16   # v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Install engkani (records each run for the engineering model)
+        run: |
+          go install "github.com/labeth/engineering-model-go/cmd/engkani@$EMG_COMMIT"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: kani (run, record, compare with the committed record)
+        working-directory: open-helixlt-sdk
+        run: scripts/kani.sh --check
+
+  fuzz:
+    # weekly and manual only
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Smoke run of every cargo-fuzz target in fuzz/ (60 s each); longer runs are local
+    # (scripts/fuzz.sh 3600). A crash uploads its input as an artifact.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.NIGHTLY }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0   # v2
+        with:
+          workspaces: open-helixlt-sdk/fuzz -> target
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: ~/.cache/open-helixlt-registers/tools   # the tools only: two of the packs state no terms
+          key: registers-tools-${{ hashFiles('open-helixlt-sdk/scripts/registers.sh') }}
+      - name: Register code (made from NXP's files, not in the repository)
+        working-directory: open-helixlt-sdk
+        run: scripts/registers.sh
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b   # v2
+        with:
+          tool: cargo-fuzz@0.13.2
+      - name: fuzz (60 s per target)
+        working-directory: open-helixlt-sdk
+        env:
+          FUZZ_TOOLCHAIN: ${{ env.NIGHTLY }}
+        run: scripts/fuzz.sh 60
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4   # v5
+        if: failure()
+        with:
+          name: fuzz-artifacts
+          path: open-helixlt-sdk/fuzz/artifacts/
+
+  coverage:
+    # weekly and manual only
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Line coverage per crate (cargo-llvm-cov): a report in the job summary, not a gate.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0   # v2
+        with:
+          workspaces: open-helixlt-sdk -> target
+          key: coverage
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: ~/.cache/open-helixlt-registers/tools   # the tools only: two of the packs state no terms
+          key: registers-tools-${{ hashFiles('open-helixlt-sdk/scripts/registers.sh') }}
+      - name: Register code (made from NXP's files, not in the repository)
+        working-directory: open-helixlt-sdk
+        run: scripts/registers.sh
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b   # v2
+        with:
+          tool: cargo-llvm-cov@0.9.2
+      - name: coverage
+        working-directory: open-helixlt-sdk
+        run: |
+          scripts/coverage.sh | tee -a "$GITHUB_WORKSPACE/coverage.txt"
+          { echo '```'; cat "$GITHUB_WORKSPACE/coverage.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4   # v5
+        with:
+          name: coverage
+          path: coverage.txt
+
+  deny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31   # master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b   # v2
+        with:
+          tool: cargo-deny@${{ env.DENY_VERSION }}
+      - name: advisories, licences, bans and sources (deny.toml)
+        working-directory: open-helixlt-sdk
+        run: cargo deny check
+      - name: licences of every other workspace (any directory with a tracked Cargo.lock, e.g. fuzz/)
+        working-directory: open-helixlt-sdk
+        run: |
+          for l in $(git ls-files '*/Cargo.lock'); do
+            d=$(dirname "$l"); echo "== $d"
+            cargo deny --manifest-path "$d/Cargo.toml" --config "$PWD/deny.toml" check licenses
+          done
+
+  formal:
+    # weekly and manual only
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Quint model checking (formal.yml); its formal.json feeds the model job's verification results
+    uses: ./.github/workflows/formal.yml
+
+  model:
+    needs: formal
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          path: open-helixlt-sdk
+          persist-credentials: false
+          fetch-depth: 0   # enghealth check compares with the base revision
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sim
+          path: open-helixlt-sim
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-sharc-toolchain
+          ref: ${{ env.TOOLCHAIN_REF }}
+          path: open-sharc-toolchain
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-sounds
+          path: open-helixlt-sounds
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          repository: labeth/open-helixlt-firmware
+          path: open-helixlt-firmware
+          persist-credentials: false
+      - name: Formal results into the model's test-results (REQ-SDK-022/023/024/057 and others)
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0   # v5
+        continue-on-error: true
+        with:
+          name: formal-results
+          path: open-helixlt-sdk/model/test-results
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16   # v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Install engineering-model CLIs
+        run: |
+          for c in engdoc engview engtrace enghealth engquint; do
+            go install "github.com/labeth/engineering-model-go/cmd/$c@$EMG_COMMIT"
+          done
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          python3 -c 'import yaml' || python3 -m pip install --user --break-system-packages pyyaml
+      - name: Model workspace (the sibling models)
+        run: |
+          {
+            echo 'schemaVersion: 3'
+            echo 'replacements:'
+            for r in open-helixlt-sim open-sharc-toolchain open-helixlt-sdk open-helixlt-sounds open-helixlt-firmware; do
+              echo "- module: github.com/labeth/$r/model@v0"
+              echo "  path: ./$r/model"
+            done
+          } > engmod.work.yml
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961   # v5
+        # Apalache (quint verify) needs Java 21; verify mode runs weekly and on manual dispatch only
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Quint toolchain (the engine's pinned Quint 0.33.1 and Apalache 0.62.4)
+        run: |
+          emg=$(mktemp -d "$RUNNER_TEMP/emg.XXXXXX")   # fresh: a folder of an earlier run is never in the way
+          git clone -q https://github.com/labeth/engineering-model-go "$emg"
+          git -C "$emg" checkout -q "$EMG_COMMIT"
+          "$emg/scripts/install-quint-toolchain.sh"
+          echo "ENGMOD_QUINT=$emg/.engmod/tooling/quint/node_modules/.bin/quint" >> "$GITHUB_ENV"
+          echo "QUINT_HOME=$emg/.engmod/tooling/quint-home" >> "$GITHUB_ENV"
+      - name: Validate the model and render the documentation
+        # with the Quint check of every behavior machine first (ENGQUINT): the committed modules
+        # model/generated/quint must match the model (drift fails); run mode on each push, run and
+        # verify weekly; its evidence model/test-results/quint-formal.json feeds the trace
+        working-directory: open-helixlt-sdk
+        env:
+          ENGQUINT: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'both' || 'run' }}
+          ENGQUINT_ARGS: --timeout 90m   # run and verify of every machine took 30m on a loaded workstation
+        run: ./model/generate.sh
+      - name: Code health at tier product (committed baseline, ADR-SDK-HEALTH-BASELINE)
+        working-directory: open-helixlt-sdk
+        run: |
+          enghealth baseline write --model model/engmod.yml --check   # else rewrite model/health-baseline.json without --check
+          enghealth scan --model model/engmod.yml --fail-on-error --format text
+      - name: Code health of the change (enghealth check against the base revision)
+        working-directory: open-helixlt-sdk
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            enghealth check --model model/engmod.yml --base "$BASE_SHA" --head HEAD
+          else
+            echo "no base revision to compare with (first push or scheduled run): the scan above is the gate"
+          fi
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4   # v5
+        with:
+          name: model-docs
+          path: open-helixlt-sdk/model/generated/
+          if-no-files-found: error

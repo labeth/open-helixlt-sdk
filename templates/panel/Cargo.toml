@@ -1,0 +1,38 @@
+# Panel controller firmware template (spec 06). Its own workspace: it builds only for the panel MCU
+# target (`cargo xtask build`, or `cargo build --release` here).
+[workspace]
+
+[package]
+name = "helixlt-panel-template"
+description = "Hello-world panel controller firmware for the Helix LT: link, LEDs, switches, encoders, touch"
+edition = "2021"
+license = "GPL-3.0-or-later"
+version = "0.1.0"
+publish = false
+
+[features]
+default = ["lpc407x"]
+# LPC408x/407x, Cortex-M4 without FPU (LPC4074, UM10562 §1.2): target thumbv7em-none-eabi.
+lpc407x = ["lpc40xx-hal/lpc407x", "lpc40xx-pac/lpc407x"]
+# LPC178x/177x, Cortex-M3: target thumbv7m-none-eabi.
+lpc178x = ["lpc40xx-hal/lpc178x", "lpc40xx-pac/lpc178x"]
+
+[dependencies]
+lpc40xx-hal = { path = "../../crates/lpc40xx-hal", default-features = false, features = ["rt"] }
+lpc40xx-pac = { path = "../../crates/lpc40xx-pac", default-features = false, features = ["rt", "critical-section"] }
+helixlt-bsp = { path = "../../crates/helixlt-bsp" }
+cortex-m = { version = "0.7.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7.5"
+critical-section = "1.2"
+embedded-hal = "1.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = true
+panic = "abort"
+
+[profile.dev]
+opt-level = 1
+panic = "abort"

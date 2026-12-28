@@ -1,0 +1,15 @@
+result: Err(Safety("a device update must be prepared before the session is opened"))
+--- log
+target Device, access ReadWrite, open stream 0x1001 -> 0x03ef
+reply timeout 30 s, 6.300000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+pipe: repeats=0 trailing=0 foreign=0
+--- wire
+5 lines, sha256 1369a09acbf55b263c409d30d32e08774daaa98f4d94792e114da8a485f7f8ec
+--- unit
+handled []
+violations []
+errors []
+boot Normal { host: 0 }

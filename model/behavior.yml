@@ -1,0 +1,478 @@
+schemaVersion: 3
+behavior:
+  relationships:
+  - type: contains
+    from: FG-SDK-CHIPS
+    to: FU-SDK-LPC43XX-PAC
+  - type: deployed_to
+    from: FU-SDK-LPC43XX-PAC
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-CHIPS
+    to: FU-SDK-LPC40XX-PAC
+  - type: deployed_to
+    from: FU-SDK-LPC40XX-PAC
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-CHIPS
+    to: FU-SDK-LPC43XX-HAL
+  - type: deployed_to
+    from: FU-SDK-LPC43XX-HAL
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-CHIPS
+    to: FU-SDK-LPC40XX-HAL
+  - type: deployed_to
+    from: FU-SDK-LPC40XX-HAL
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-CHIPS
+    to: FU-SDK-ADSP-DEFS
+  - type: deployed_to
+    from: FU-SDK-ADSP-DEFS
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-BOARD
+    to: FU-SDK-BSP
+  - type: deployed_to
+    from: FU-SDK-BSP
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-BOARD
+    to: FU-SDK-TEMPLATES
+  - type: deployed_to
+    from: FU-SDK-TEMPLATES
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-DELIVERY
+    to: FU-SDK-HXPKG
+  - type: deployed_to
+    from: FU-SDK-HXPKG
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-DELIVERY
+    to: FU-SDK-HXUPDATE
+  - type: deployed_to
+    from: FU-SDK-HXUPDATE
+    to: DEP-DEV-PC
+  - type: contains
+    from: FG-SDK-DELIVERY
+    to: FU-SDK-XTASK
+  - type: deployed_to
+    from: FU-SDK-XTASK
+    to: DEP-DEV-PC
+  - type: deployed_to
+    from: FU-SDK-LPC43XX-PAC
+    to: DEP-UNIT
+  - type: deployed_to
+    from: FU-SDK-LPC40XX-PAC
+    to: DEP-UNIT
+  - type: deployed_to
+    from: FU-SDK-LPC43XX-HAL
+    to: DEP-UNIT
+  - type: deployed_to
+    from: FU-SDK-LPC40XX-HAL
+    to: DEP-UNIT
+  - type: deployed_to
+    from: FU-SDK-BSP
+    to: DEP-UNIT
+  - type: deployed_to
+    from: FU-SDK-TEMPLATES
+    to: DEP-UNIT
+  - type: depends_on
+    from: FU-SDK-LPC43XX-HAL
+    to: IF-SDK-PAC
+  - type: depends_on
+    from: FU-SDK-LPC40XX-HAL
+    to: IF-SDK-PAC-LPC40XX
+  - type: depends_on
+    from: FU-SDK-BSP
+    to: IF-SDK-HAL
+  - type: depends_on
+    from: FU-SDK-BSP
+    to: IF-SDK-HAL-LPC40XX
+  - type: depends_on
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-BSP
+  - type: depends_on
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-DEFS
+  - type: depends_on
+    from: FU-SDK-HXUPDATE
+    to: IF-SDK-PACKAGE
+  - type: depends_on
+    from: FU-SDK-XTASK
+    to: IF-SDK-TEMPLATES
+  - type: depends_on
+    from: FU-SDK-XTASK
+    to: IF-SDK-PACKAGE
+  - type: depends_on
+    from: FU-SDK-LPC43XX-PAC
+    to: IF-REF-NXP-SVD
+  - type: depends_on
+    from: FU-SDK-LPC40XX-PAC
+    to: IF-REF-NXP-SVD
+  - type: depends_on
+    from: FU-SDK-LPC43XX-PAC
+    to: IF-REF-SVD2RUST
+  - type: depends_on
+    from: FU-SDK-LPC43XX-HAL
+    to: IF-REF-UM10503
+  - type: depends_on
+    from: FU-SDK-LPC40XX-HAL
+    to: IF-REF-UM10562
+  - type: depends_on
+    from: FU-SDK-ADSP-DEFS
+    to: IF-REF-ADSP2146X-HWR
+  - type: depends_on
+    from: FU-SDK-BSP
+    to: IF-REF-OPEN-HELIXLT-SPECS
+  - type: depends_on
+    from: FU-SDK-HXPKG
+    to: IF-REF-OPEN-HELIXLT-SPECS
+  - type: depends_on
+    from: FU-SDK-HXUPDATE
+    to: IF-REF-OPEN-HELIXLT-SPECS
+  - type: implements
+    from: FU-SDK-LPC43XX-PAC
+    to: IF-SDK-PAC
+  - type: implements
+    from: FU-SDK-LPC43XX-HAL
+    to: IF-SDK-HAL
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP
+  - type: implements
+    from: FU-SDK-ADSP-DEFS
+    to: IF-SDK-DEFS
+  - type: implements
+    from: FU-SDK-HXPKG
+    to: IF-SDK-PACKAGE
+  - type: implements
+    from: FU-SDK-HXUPDATE
+    to: IF-SDK-USB-UPDATE
+  - type: implements
+    from: FU-SDK-XTASK
+    to: IF-SDK-XTASK
+  - type: writes
+    from: FU-SDK-HXPKG
+    to: DO-SDK-PACKAGE
+  - type: reads
+    from: FU-SDK-HXUPDATE
+    to: DO-SDK-PACKAGE
+  - type: writes
+    from: FU-SDK-HXUPDATE
+    to: DO-SDK-UPDATE-LOG
+  - type: interacts_with
+    from: ACT-FW-DEVELOPER
+    to: IF-SDK-XTASK
+  - type: interacts_with
+    from: ACT-UNIT-OWNER
+    to: IF-SDK-UPDATE-CLI
+  - type: depends_on
+    from: FU-SDK-XTASK
+    to: sim::IF-CLI
+    description: runs every package in the simulator
+  - type: depends_on
+    from: FU-SDK-HXUPDATE
+    to: sim::IF-USBIP
+    description: simulator-first updates over USB/IP
+  - type: depends_on
+    from: FU-SDK-TEMPLATES
+    to: tc::IF-TC-CLI
+    description: builds the DSP templates
+  - type: depends_on
+    from: FU-SDK-ADSP-DEFS
+    to: tc::IF-TC-CLI
+    description: headers consumed by the open assembler
+  - type: satisfies
+    from: FU-SDK-LPC43XX-HAL
+    to: CTRL-SDK-SIM-TESTS
+  - type: satisfies
+    from: FU-SDK-LPC40XX-HAL
+    to: CTRL-SDK-SIM-TESTS
+  - type: satisfies
+    from: FU-SDK-BSP
+    to: CTRL-SDK-SIM-TESTS
+  - type: satisfies
+    from: FU-SDK-TEMPLATES
+    to: CTRL-SDK-SIM-TESTS
+  - type: satisfies
+    from: FU-SDK-XTASK
+    to: CTRL-SDK-SIM-TESTS
+  - type: satisfies
+    from: FU-SDK-HXUPDATE
+    to: CTRL-SDK-UNIT-GUARDS
+  - type: satisfies
+    from: FU-SDK-HXPKG
+    to: CTRL-SDK-ROUND-TRIP
+  - type: satisfies
+    from: FU-SDK-HXPKG
+    to: CTRL-SDK-PROVENANCE-SCAN
+  - type: contains
+    from: FG-SDK-DELIVERY
+    to: FU-SDK-POLICY
+  - type: deployed_to
+    from: FU-SDK-POLICY
+    to: DEP-DEV-PC
+  flows:
+  - id: FLOW-SDK-CHIP-ACCESS-FROM-SOURCES
+    title: Chip access written from public sources
+    kind: data
+    direction: internal
+    frequency: on-demand
+    sourceRef: ACT-MAINTAINER
+    destinationRef: FU-SDK-BSP
+    description: The maintainer generates the register-access crates from NXP's public SVD files with svd2rust and
+      writes the drivers, the DSP register table and the board support from the cited manual and specification
+      sections; nothing comes from vendor firmware.
+    entry:
+    - generate-pacs
+    exits:
+    - write-board-support
+    steps:
+    - id: generate-pacs
+      kind: system_action
+      ref: FU-SDK-LPC43XX-PAC
+      interfaceRef: IF-REF-SVD2RUST
+      action: Fetch the SVD, check it and run svd2rust on it with the recorded patches (scripts/registers.sh); the
+        generated source is compared with its recorded checksum and stays out of the repository.
+      dataIn:
+      - DO-SDK-SVD
+      dataOut:
+      - DO-SDK-REGISTER-ACCESS
+      next:
+      - read-svd
+    - id: read-svd
+      kind: system_action
+      ref: FU-SDK-LPC40XX-PAC
+      interfaceRef: IF-REF-NXP-SVD
+      action: Read the SVD device description whose sha256 is recorded next to the crate.
+      dataOut:
+      - DO-SDK-SVD
+      next:
+      - write-lpc43xx-drivers
+    - id: write-lpc43xx-drivers
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-REF-UM10503
+      action: Write each LPC4350 driver from the UM10503 section it cites.
+      dataIn:
+      - DO-SDK-SOURCE-SECTION
+      dataOut:
+      - DO-SDK-PERIPHERAL-IO
+      next:
+      - write-lpc40xx-drivers
+    - id: write-lpc40xx-drivers
+      kind: system_action
+      ref: FU-SDK-LPC40XX-HAL
+      interfaceRef: IF-REF-UM10562
+      action: Write each panel MCU driver from the UM10562 / UM10470 section it cites.
+      dataIn:
+      - DO-SDK-SOURCE-SECTION
+      dataOut:
+      - DO-SDK-PERIPHERAL-IO
+      next:
+      - write-dsp-table
+    - id: write-dsp-table
+      kind: system_action
+      ref: FU-SDK-ADSP-DEFS
+      interfaceRef: IF-REF-ADSP2146X-HWR
+      action: Enter each DSP register in the one table from the hardware and programming references, then
+        generate the C and assembly headers and the Rust constants from it.
+      dataIn:
+      - DO-SDK-SOURCE-SECTION
+      dataOut:
+      - DO-SDK-DSP-HEADERS
+      next:
+      - write-board-support
+    - id: write-board-support
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-REF-OPEN-HELIXLT-SPECS
+      action: Describe the board (pins, links, eMMC map, start state) and the package and USB formats from the
+        cited open-helixlt specification sections.
+      dataIn:
+      - DO-SDK-SOURCE-SECTION
+      dataOut:
+      - DO-SDK-BOARD-MAP
+  - id: FLOW-SDK-BUILD-AND-SIMULATE
+    title: Build firmware and run it in the simulator
+    kind: control
+    direction: internal
+    frequency: on-demand
+    sourceRef: ACT-FW-DEVELOPER
+    destinationRef: sim::FU-CLI
+    description: cargo xtask builds the host, panel and DSP images from the templates on the board support, driver
+      and register-access crates, packages them with hxpkg and runs the package in the simulator.
+    entry:
+    - request-build
+    exits:
+    - run-in-simulator
+    - report-build-error
+    steps:
+    - id: request-build
+      kind: integration_call
+      ref: FU-SDK-XTASK
+      sourceRef: ACT-FW-DEVELOPER
+      destinationRef: FU-SDK-XTASK
+      interfaceRef: IF-SDK-XTASK
+      action: Run one cargo xtask command (build, run, or one of the simulated-board tests).
+      dataOut:
+      - DO-SDK-FIRMWARE-IMAGE
+      next:
+      - build-templates
+    - id: build-templates
+      kind: system_action
+      ref: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-TEMPLATES
+      action: Build each template's source tree for its core.
+      dataOut:
+      - DO-SDK-FIRMWARE-IMAGE
+      next:
+      - use-board-support
+      onError:
+      - report-build-error
+    - id: use-board-support
+      kind: system_action
+      ref: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-BSP
+      action: The host and panel templates take pins, link framing and memory maps from the board support package.
+      dataIn:
+      - DO-SDK-BOARD-MAP
+      next:
+      - use-lpc43xx-drivers
+    - id: use-lpc43xx-drivers
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-HAL
+      action: The board support configures the LPC4350 peripherals through the drivers.
+      dataIn:
+      - DO-SDK-PERIPHERAL-IO
+      next:
+      - use-lpc40xx-drivers
+    - id: use-lpc40xx-drivers
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-HAL-LPC40XX
+      action: The board support configures the panel MCU peripherals through its drivers.
+      dataIn:
+      - DO-SDK-PERIPHERAL-IO
+      next:
+      - access-lpc43xx-registers
+    - id: access-lpc43xx-registers
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-PAC
+      action: The LPC4350 drivers read and write registers through the typed register-access crate.
+      dataIn:
+      - DO-SDK-REGISTER-ACCESS
+      next:
+      - access-lpc40xx-registers
+    - id: access-lpc40xx-registers
+      kind: system_action
+      ref: FU-SDK-LPC40XX-HAL
+      interfaceRef: IF-SDK-PAC-LPC40XX
+      action: The panel MCU drivers read and write registers through its register-access crate.
+      dataIn:
+      - DO-SDK-REGISTER-ACCESS
+      next:
+      - build-dsp
+    - id: build-dsp
+      kind: integration_call
+      ref: FU-SDK-TEMPLATES
+      sourceRef: FU-SDK-TEMPLATES
+      destinationRef: tc::FU-TC-CC
+      interfaceRef: IF-SDK-DEFS
+      action: The DSP template includes the generated register headers and is compiled, assembled and linked with
+        the open SHARC toolchain into a boot stream.
+      dataIn:
+      - DO-SDK-DSP-HEADERS
+      dataOut:
+      - DO-SDK-FIRMWARE-IMAGE
+      next:
+      - build-package
+      onError:
+      - report-build-error
+    - id: build-package
+      kind: system_action
+      ref: FU-SDK-HXPKG
+      interfaceRef: IF-SDK-PACKAGE
+      action: Package the images as an update package per spec 01 (records, checksums, byte-identical rebuild).
+      dataIn:
+      - DO-SDK-FIRMWARE-IMAGE
+      dataOut:
+      - DO-SDK-PACKAGE
+      next:
+      - run-in-simulator
+      onError:
+      - report-build-error
+    - id: run-in-simulator
+      kind: integration_call
+      ref: FU-SDK-XTASK
+      sourceRef: FU-SDK-XTASK
+      destinationRef: sim::FU-CLI
+      interfaceRef: sim::IF-CLI
+      action: Run the package or images on the simulated board and check the scenario's result.
+      dataIn:
+      - DO-SDK-PACKAGE
+    - id: report-build-error
+      kind: system_action
+      ref: FU-SDK-XTASK
+      action: Stop with the failing build or packaging step and a non-zero exit.
+  - id: FLOW-SDK-UPDATE-UNIT
+    title: Update a unit over USB, simulator first
+    kind: control
+    direction: outbound
+    frequency: on-demand
+    sourceRef: ACT-UNIT-OWNER
+    destinationRef: sim::FU-USBIP
+    description: The owner runs hxupdate on a package; it reads and checks the package, dry-runs by default, and
+      sends it over the USB update pipe to the simulated unit (over USB/IP) or, only with explicit confirmation, to
+      a real unit, writing the update log.
+    entry:
+    - start-update
+    exits:
+    - write-update-log
+    steps:
+    - id: start-update
+      kind: integration_call
+      ref: FU-SDK-HXUPDATE
+      sourceRef: ACT-UNIT-OWNER
+      destinationRef: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-UPDATE-CLI
+      action: Name the package and the target; a real unit needs the explicit, logged confirmation.
+      dataIn:
+      - DO-SDK-PACKAGE
+      next:
+      - read-package
+    - id: read-package
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      interfaceRef: IF-SDK-PACKAGE
+      action: Read and verify the package with hxpkg and refuse a known-dangerous one.
+      dataIn:
+      - DO-SDK-PACKAGE
+      next:
+      - send-package
+      onError:
+      - write-update-log
+    - id: send-package
+      kind: integration_call
+      ref: FU-SDK-HXUPDATE
+      sourceRef: FU-SDK-HXUPDATE
+      destinationRef: sim::FU-USBIP
+      interfaceRef: IF-SDK-USB-UPDATE
+      action: Send the package over the vendor-class bulk message pipe (spec 08 section 6).
+      dataOut:
+      - DO-SDK-PACKAGE
+      next:
+      - write-update-log
+      onError:
+      - write-update-log
+    - id: write-update-log
+      kind: system_action
+      ref: FU-SDK-HXUPDATE
+      action: Record every command, reply and decision of the session in the update log.
+      dataOut:
+      - DO-SDK-UPDATE-LOG

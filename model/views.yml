@@ -1,0 +1,59 @@
+schemaVersion: 3
+views:
+- id: VIEW-SYSTEM
+  kind: architecture-intent
+  roots:
+  - FG-SDK-CHIPS
+  - FG-SDK-BOARD
+  - FG-SDK-DELIVERY
+- id: VIEW-COMMUNICATION
+  kind: communication
+  roots:
+  - IF-SDK-PAC
+  - IF-SDK-HAL
+  - IF-SDK-BSP
+  - IF-SDK-DEFS
+  - IF-SDK-PACKAGE
+  - IF-SDK-USB-UPDATE
+  - IF-SDK-XTASK
+  excludeKinds:
+  - referenced_element
+- id: VIEW-DEPLOYMENT
+  kind: deployment
+  roots:
+  - DEP-DEV-PC
+  - DEP-UNIT
+- id: VIEW-SAFETY
+  kind: security
+  roots:
+  - CTRL-SDK-SIM-TESTS
+  - CTRL-SDK-UNIT-GUARDS
+  - CTRL-SDK-ROUND-TRIP
+  - CTRL-SDK-PROVENANCE-SCAN
+- id: VIEW-TRACEABILITY
+  kind: traceability
+  roots:
+  - FU-SDK-HXUPDATE
+  - FU-SDK-HXPKG
+  - FU-SDK-BSP
+  maxDepth: 1
+design:
+  id: DESIGN-HELIXLT-SDK
+  title: open-helixlt-sdk Architecture
+  functionalGroups:
+  - id: FG-SDK-CHIPS
+    views:
+      architecture_intent:
+        title: Chip access
+        narrative: Register-access crates, drivers and register definitions for the board's chips.
+  - id: FG-SDK-BOARD
+    views:
+      architecture_intent:
+        title: Board support and templates
+        narrative: The board support package and firmware templates for host, panel and DSP.
+  - id: FG-SDK-DELIVERY
+    views:
+      architecture_intent:
+        title: Packaging and update
+        narrative: The update-package builder and reader, the USB update and recovery client, and the one-command
+          build.

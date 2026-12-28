@@ -1,0 +1,598 @@
+schemaVersion: 3
+# Driver requirements of the LPC4350 and panel MCU HALs and the panel register-access crate (REQ-SDK-1xx). Each
+# states behaviour the crate documentation and the cited manual or spec section already define; the coarse driver
+# list stays REQ-SDK-010.
+requirements:
+- id: REQ-SDK-101
+  title: Two-step PLL1 bring-up
+  text: When the firmware brings up the host clocks, the SDK shall run the core from PLL1 at 102 MHz for at least
+    50 µs before it switches PLL1 to 204 MHz direct mode (spec 02 section 3 with UM10503 section 12.2.1).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-CLK
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: 'Unit tests of the PLL1 control words and frequencies (clocks::tests); behaviour machine
+    SM-SDK-HAL-CLK invariant INV-SDK-HAL-CLK-TWO-STEP (engquint).'
+- id: REQ-SDK-102
+  title: Legal UART divisors
+  text: The SDK shall configure a UART baud rate only with a divisor that obeys the fractional-divider rules of the
+    chip's user manual (1 ≤ MULVAL ≤ 15, DIVADDVAL below MULVAL, a divisor of at least 3 with a fractional part).
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - FU-SDK-LPC40XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests compare the divisor search with the spec 02 section 7.1 values (host) and check the
+    validity rules and the panel link divisor (panel).
+- id: REQ-SDK-103
+  title: SSP rate rule
+  text: The SDK shall derive the SSP bit rate by the rule of spec 03 section 2.1 (prescaler 2, SCR from the requested
+    rate), never faster than the rate requested.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: Unit test ssp::tests::spec03_rates.
+- id: REQ-SDK-104
+  title: eMMC bring-up of spec 09
+  text: When the firmware initialises the eMMC, the SDK shall run the MMC bring-up of spec 09 section 1 and give up
+    with an error after the given number of CMD1 polls without power-up complete.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-EMMC
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit tests on a fake card (sdmmc::tests init_sequence_spec09, sd_card_rejected_and_cmd1_timeout);
+    behaviour machine SM-SDK-HAL-EMMC invariants (engquint).
+- id: REQ-SDK-105
+  title: SD cards refused
+  text: If a card answers an SD-only command, then the SDK shall refuse the card as not an eMMC.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-EMMC
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit test sdmmc::tests::sd_card_rejected_and_cmd1_timeout; invariant INV-SDK-HAL-EMMC-SD-REFUSED.
+- id: REQ-SDK-106
+  title: eMMC addressing rule
+  text: The SDK shall address an eMMC block by its block number on a sector-mode device but by its byte address on a
+    byte-mode device (JEDEC OCR access mode).
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: Unit test sdmmc::tests::addressing_rule in both modes.
+- id: REQ-SDK-107
+  title: Failed eMMC data phase stopped
+  text: If an eMMC data phase fails, then the SDK shall stop the transfer with CMD12 until the device is back in the
+    transfer state before it reports the error.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-EMMC
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit test sdmmc::tests::failed_multiblock_write_is_stopped (CMD12 then CMD13); invariant
+    INV-SDK-HAL-EMMC-IO-ONLY-READY.
+  notes: 'A disturbed answer to the command of an access counts as a failed data phase, since the card may have taken
+    the command. AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-108
+  title: USB bus reset
+  text: When a USB bus reset occurs, the SDK shall clear the device address, flush every endpoint and disable every
+    endpoint other than endpoint 0.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-USB
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: Behaviour machine SM-SDK-HAL-USB invariant INV-SDK-HAL-USB-RESET-CLEARS (engquint); USB
+    enumeration of the host template in the simulator.
+- id: REQ-SDK-109
+  title: SETUP packets
+  text: When a SETUP packet arrives, the SDK shall read it with the setup trip wire of UM10503 chapter 24 and cancel
+    the pending endpoint 0 transfers.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-USB
+  verificationMethods:
+  - test
+  verificationCriteria: USB enumeration of the host template in the simulator.
+- id: REQ-SDK-110
+  title: Gap-free USB transfer queue
+  text: The SDK shall append USB transfers to an endpoint's queue without letting the endpoint run dry (UM10503
+    section 24.10.11.3) and retire them in the order they were queued.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-TDQ
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: Behaviour machine SM-SDK-HAL-TDQ invariants (engquint); isochronous streaming of the
+    host template in the simulator.
+- id: REQ-SDK-111
+  title: Full USB transfer queue
+  text: If the endpoint transfer queue is full, then the SDK shall refuse the transfer and leave the queue unchanged.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-TDQ
+  verificationMethods:
+  - analysis
+  verificationCriteria: Invariant INV-SDK-HAL-TDQ-BOUNDED of SM-SDK-HAL-TDQ (engquint).
+- id: REQ-SDK-112
+  title: Inter-core messages in order, once
+  text: The SDK shall deliver every message of the M4-M0 mailbox to the other core once and in the order it was
+    sent (ADR-SDK-MAILBOX).
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-MBX
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit tests mailbox::tests roundtrip_and_wrap and random_traffic_stays_inside_the_block;
+    invariant INV-SDK-HAL-MBX-ONCE (engquint).
+- id: REQ-SDK-113
+  title: Mailbox ring without room
+  text: If the mailbox ring lacks room for the message, then the SDK shall refuse the message and leave the ring
+    unchanged.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-MBX
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit test mailbox::tests::full; invariant INV-SDK-HAL-MBX-BOUNDED.
+- id: REQ-SDK-114
+  title: Unusable mailbox refused
+  text: If the mailbox block is unusable, then the SDK shall refuse to send and to receive and report the reason.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-MBX
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests mailbox::tests roundtrip_and_wrap (not initialised) and corrupt_indices_are_refused.
+- id: REQ-SDK-115
+  title: M0APP start under firmware control
+  text: The SDK shall keep the M0APP core in reset until the firmware releases it and start it from the vector table
+    that CREG M0APPMEMMAP names (spec 02 section 5).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: The host template starts the M0APP in the simulator.
+- id: REQ-SDK-116
+  title: Inter-core signalling
+  text: The SDK shall signal the other core with a memory barrier followed by SEV and let the receiving core clear its
+    CREG event latch (spec 02 section 6).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - inspection
+  - test
+  verificationCriteria: Inspection of reset::signal_other_core and the latch clears; the host template's M0 mailbox
+    exchange in the simulator.
+- id: REQ-SDK-117
+  title: One owner per peripheral block
+  text: The SDK shall hand out the ownership token of each LPC4350 peripheral block at most once per core.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: Unit test periph::tests::take_once_per_block.
+- id: REQ-SDK-118
+  title: Watchdog reset
+  text: If the started watchdog times out, then the SDK shall let the watchdog reset the chip.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-WWDT
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit test wwdt::tests::timeout_to_tc; invariant INV-SDK-HAL-WWDT-FLAG of SM-SDK-HAL-WWDT
+    (engquint).
+- id: REQ-SDK-119
+  title: Watchdog reset reported
+  text: When the chip starts after a watchdog reset, the SDK shall report the watchdog as the cause of the reset until
+    the firmware clears the flag.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-WWDT
+  verificationMethods:
+  - analysis
+  verificationCriteria: Invariant INV-SDK-HAL-WWDT-FLAG of SM-SDK-HAL-WWDT (engquint).
+- id: REQ-SDK-120
+  title: LCD power sequence
+  text: When the firmware starts the LCD, the SDK shall program the timing and the frame buffer, clear the palettes,
+    enable the controller and power the panel no earlier than 100 ms after the enable (spec 07 section 1.2).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-LCD
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit test lcd::tests::timh_matches_spec07; invariant INV-SDK-HAL-LCD-POWER-AFTER-WAIT
+    (engquint).
+- id: REQ-SDK-121
+  title: LCD frame buffer swap
+  text: When the firmware swaps the frame buffer, the SDK shall show the new buffer from the next frame and report
+    when the swap has taken effect (spec 07 section 1.3).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-LCD
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: Invariant INV-SDK-HAL-LCD-SWAP-WHILE-ON of SM-SDK-HAL-LCD (engquint); the host template's
+    double buffering in the simulator.
+- id: REQ-SDK-124
+  title: LCD power-off order
+  text: When the firmware switches the LCD off, the SDK shall remove the panel power before it disables the
+    controller, the reverse of the start-up order of spec 07 section 1.2.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-LCD
+  verificationMethods:
+  - inspection
+  - analysis
+  verificationCriteria: Inspection of lcd::Lcd::off; invariant INV-SDK-HAL-LCD-UNPOWERED-WHEN-OFF (engquint).
+- id: REQ-SDK-125
+  title: Longest wait for the eMMC
+  text: If the eMMC makes no progress for ten times its typical access time from its CSD, times the write factor for
+    a write, but at least 0.5 s and at most 1.5 s, then the SDK shall end the wait with a timeout.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  - inspection
+  verificationCriteria: Unit test sdmmc::tests::the_cards_own_figures_set_the_limits; inspection of the waits of
+    sdmmc::Sdmmc, which measure by a timer and not by the number of polls.
+  notes: 'Both bounds are assumptions, as are the waits for the controller itself. A failed access waits twice, and
+    that must fit in a watchdog of 4 s, though a card may name longer figures. AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-541
+  title: No USB transfer longer than its descriptor
+  text: If a USB transfer is longer than one transfer descriptor carries from its address, then the SDK shall
+    refuse it before anything is moved.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test usb::tests::a_transfer_longer_than_its_descriptor_is_refused.'
+  notes: 'UM10503 rev 1.7 p. 678: 5 pages of 4 KB, less the offset in the first page. AI approved:
+    claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-542
+  title: An error of any eMMC block is reported
+  text: If a block of an eMMC access arrives damaged, then the SDK shall report the access as failed, also when
+    it is the last block.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test sdmmc::tests::an_error_after_the_last_word_is_an_error; scenario
+    drive-errors of the firmware in the simulator with a fault in the last block of a read and of a write.'
+  notes: 'UM10503 rev 1.7 p. 554, 567: a data error can be raised for any block. AI approved: claude-opus-5-6
+    2026-12-25'
+- id: REQ-SDK-543
+  title: A write counts when the card says so
+  text: The SDK shall report an eMMC write as done only when the status of the card after programming shows no
+    error and the transfer state.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test sdmmc::tests::a_write_counts_only_when_the_card_says_so; scenario
+    drive-errors of the firmware with a refused program.'
+  notes: 'JESD84-A43 p. 61: an error of programming is in the answer to the next command only. UM10503 rev 1.7
+    p. 553: CMD13 after a write. AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-544
+  title: The card works after a failed access
+  text: If an eMMC access fails, then the SDK shall bring controller and card back to the transfer state within
+    the longest wait of one access, or report every later access as failed.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - SM-SDK-HAL-EMMC
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit tests sdmmc::tests::an_error_is_reported_and_the_card_works_again and
+    a_card_that_stays_busy_ends_the_access; scenario drive-errors of the firmware.'
+  notes: 'UM10503 rev 1.7 p. 534 and 558: the stop command goes out during the data phase, with STOP_ABORT_CMD
+    and without WAIT_PRVDATA_COMPLETE; p. 566: controller and FIFO reset. AI approved: claude-opus-5-6
+    2026-12-25'
+- id: REQ-SDK-545
+  title: A halted USB endpoint is released
+  text: When the computer clears the halt of an endpoint, the SDK shall release the endpoint and start its data
+    toggle anew.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test usb::tests::endpoint_halt_is_set_told_and_released of the BSP; scenario
+    drive-errors of the firmware with a read that fails.'
+  notes: 'UM10503 rev 1.7 p. 685-686. AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-546
+  title: A USB answer of whole packets has an end
+  text: When a transfer of whole packets ends on an IN endpoint that is set up for it, the SDK shall send an
+    empty packet.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test usb::tests::only_an_in_endpoint_that_wants_it_sends_an_empty_end.'
+  notes: 'UM10503 rev 1.7 p. 676, 687: bit ZLT of the queue head. AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-547
+  title: Damaged and lost serial bytes are counted
+  text: If a received byte is spoiled in a UART that sends, then the SDK shall count that byte and keep it from the reader.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test uart::tests::no_receive_error_is_lost_beside_the_sending.'
+  notes: 'A read of the line status clears its error bits. AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-122
+  title: I2S slave set-up
+  text: The SDK shall configure I2S as the slave interface of spec 05 section 3.2 with the transmitter muted until the
+    firmware unmutes it.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  verificationMethods:
+  - inspection
+  - test
+  verificationCriteria: Inspection of the DAO/DAI words against spec 05 section 3.2; the host template's audio path in
+    the simulator.
+- id: REQ-SDK-123
+  title: Both panel MCU variants
+  text: The SDK shall provide register access for the panel MCU in its LPC408x/407x and its LPC178x/177x variants.
+  status: approved
+  realizes:
+  - CAP-SDK-CHIP-ACCESS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-PAC
+  verificationMethods:
+  - test
+  verificationCriteria: lpc40xx-hal and the panel template build for both variants (scripts/lint.sh nostd).
+- id: REQ-SDK-130
+  title: Panel clock order
+  text: When the panel firmware brings up its clocks, the SDK shall switch the core clock to PLL0 at 96 MHz only after
+    PLL0 has locked, in the order of spec 06 section 1.1.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  - SM-SDK-HAL-PCLK
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit test clocks::tests::spec_pll_values; invariant INV-SDK-HAL-PCLK-LOCKED (engquint).
+- id: REQ-SDK-131
+  title: Bounded I2C waits
+  text: If the I2C bus stays silent past the poll budget, then the SDK shall end the I2C transaction with a
+    time-out error and a STOP condition.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  - SM-SDK-HAL-I2C
+  verificationMethods:
+  - analysis
+  verificationCriteria: Invariants INV-SDK-HAL-I2C-POLLS-BOUNDED and INV-SDK-HAL-I2C-IDLE-CLEAN of SM-SDK-HAL-I2C
+    (engquint).
+- id: REQ-SDK-132
+  title: Touch controller start-up
+  text: When the panel firmware starts the touch controller, the SDK shall pulse its reset line, read its registers 0
+    to 4 and write the detect threshold of each of its twelve keys (spec 06 section 5.2).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  - FLOW-SDK-HAL-PANEL-INPUT-AND-LEDS
+  verificationMethods:
+  - test
+  verificationCriteria: The panel template's touch start-up in the simulator.
+- id: REQ-SDK-137
+  title: Touch key read
+  text: The SDK shall read the touch key status as register 4 times 256 plus register 3, with the register write and
+    read sequences and the bus gap of spec 06 section 5.2.
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: The panel template's key scan in the simulator.
+- id: REQ-SDK-133
+  title: Switch events with hold
+  text: When a switch sample arrives, the SDK shall report a press, a hold after the hold count of pressed samples, a
+    release, and a release without hold for a press that never reached the hold count (spec 06 section 4.2).
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  - SM-SDK-HAL-SW
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit tests input::tests short_press and long_press; invariants of SM-SDK-HAL-SW
+    (engquint).
+- id: REQ-SDK-134
+  title: Quadrature decoding
+  text: The SDK shall count encoder steps from the A and B levels in the full-step and single-step modes of spec 06
+    section 5.3 and count a skipped state as no step.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests input::tests full_steps, single_steps and skipped_state_counts_zero.
+- id: REQ-SDK-135
+  title: LED modes
+  text: When the panel firmware gives an LED command, the SDK shall set the LED off, on, blinking in step with the
+    other synchronised LEDs or blinking freely, and refuse an unknown LED or mode (spec 06 section 4.3).
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  - SM-SDK-HAL-LED
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit tests led_mux::tests modes_and_slots, bad_index_or_mode_rejected and blink_and_sync;
+    invariants of SM-SDK-HAL-LED (engquint).
+- id: REQ-SDK-136
+  title: LED slot multiplexing
+  text: The SDK shall drive the twelve panel LEDs in six PWM slots, blanking the outputs before it shows each slot's
+    colours (spec 06 section 6).
+  status: approved
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC40XX-HAL
+  verificationMethods:
+  - test
+  verificationCriteria: Unit test led_mux::tests::modes_and_slots (slot duties); the panel template's LED scan in the
+    simulator.

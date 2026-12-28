@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: --service-under-test: the package written (cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98) is not a package of the unit's maker in the known-sites file, so the run shows no way back to the maker's firmware
+--- file runs.txt
+(none)

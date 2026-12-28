@@ -1,0 +1,21 @@
+[package]
+name = "lpc43xx-pac"
+publish = false
+description = "Register access for the NXP LPC4350 (Cortex-M4 and Cortex-M0APP views), generated with svd2rust from NXP's public SVD with recorded corrections"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[features]
+default = ["m4"]
+# Exactly one view: the Cortex-M4 (UM10503 Table 75 interrupts) or the Cortex-M0APP (Table 76).
+m4 = []
+m0 = []
+rt = ["dep:cortex-m-rt", "cortex-m-rt/device"]
+critical-section = ["dep:critical-section"]
+
+[dependencies]
+cortex-m = "0.7.7"
+cortex-m-rt = { version = "0.7.5", optional = true }
+critical-section = { version = "1.2", optional = true }
+vcell = "0.1.3"

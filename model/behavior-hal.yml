@@ -1,0 +1,1554 @@
+# Driver behaviour of the LPC4350 and panel MCU HALs: one machine per stateful driver, with invariants
+# checked by engquint (generated/quint). Generated from the driver sources' documented sequences; edit here.
+schemaVersion: 3
+behavior:
+  events:
+  - id: EVT-SDK-HAL-CLK-START
+    name: Host clock bring-up called
+    description: The firmware calls clocks::init_pll1 with the core on the 12 MHz IRC.
+    requirements: &id001
+    - REQ-SDK-101
+  - id: EVT-SDK-HAL-CLK-PLL1-LOCK
+    name: PLL1 locked
+    description: PLL1_STAT shows LOCK for the 102 MHz step-1 setting.
+    requirements: *id001
+  - id: EVT-SDK-HAL-CLK-WAIT
+    name: Step-1 wait elapsed
+    description: The 50 µs busy wait at 102 MHz has elapsed (clocks::spin_us).
+    requirements: *id001
+  - id: EVT-SDK-HAL-CLK-DIRECT
+    name: PLL1 direct mode written
+    description: The firmware writes the 204 MHz DIRECT setting to PLL1_CTRL.
+    requirements: *id001
+  - id: EVT-SDK-HAL-EMMC-INIT
+    name: eMMC init called
+    description: The firmware calls Emmc::init with a CMD1 poll limit.
+    requirements: &id002
+    - REQ-SDK-104
+  - id: EVT-SDK-HAL-EMMC-SD-ANSWER
+    name: SD-only command answered
+    description: The card answers CMD8 (0x1AA) or CMD55.
+    requirements: &id011
+    - REQ-SDK-105
+  - id: EVT-SDK-HAL-EMMC-SD-SILENT
+    name: SD-only commands unanswered
+    description: CMD8 and CMD55 time out, as an MMC device does in idle state.
+    requirements: *id002
+  - id: EVT-SDK-HAL-EMMC-CMD1-BUSY
+    name: CMD1 reports busy
+    description: The OCR of a CMD1 answer lacks power-up complete (bit 31).
+    requirements: *id002
+  - id: EVT-SDK-HAL-EMMC-CMD1-READY
+    name: CMD1 reports ready
+    description: The OCR of a CMD1 answer has power-up complete (bit 31).
+    requirements: *id002
+  - id: EVT-SDK-HAL-EMMC-CMD-ERROR
+    name: eMMC command failed
+    description: A bring-up command times out, fails its CRC or reports a card status error.
+    requirements: *id002
+  - id: EVT-SDK-HAL-EMMC-CONFIG-DONE
+    name: eMMC configured
+    description: CID, RCA, CSD, select, EXT_CSD, high-speed timing, 8-bit bus, 51 MHz and block length 512 are done.
+    requirements: *id002
+  - id: EVT-SDK-HAL-EMMC-BLOCK-IO
+    name: eMMC block transfer done
+    description: A block read or write (CMD17/18/24/25, CMD12 after several blocks) completes.
+    requirements: &id003
+    - REQ-SDK-107
+  - id: EVT-SDK-HAL-EMMC-DATA-FAIL
+    name: eMMC data phase failed
+    description: The data phase of a block transfer ends with a data error or a time-out.
+    requirements: *id003
+  - id: EVT-SDK-HAL-EMMC-ABORT-DONE
+    name: eMMC abort done
+    description: CMD12 is sent and CMD13 shows the transfer state again (or its poll limit ends).
+    requirements: *id003
+  - id: EVT-SDK-HAL-USB-CONNECT
+    name: USB pull-up on
+    description: The firmware calls Usb0::connect (USBCMD RS = 1).
+    requirements: &id004
+    - REQ-SDK-010
+  - id: EVT-SDK-HAL-USB-DISCONNECT
+    name: USB pull-up off
+    description: The firmware calls Usb0::disconnect (USBCMD RS = 0).
+    requirements: *id004
+  - id: EVT-SDK-HAL-USB-BUS-RESET
+    name: USB bus reset
+    description: Usb0::poll sees USBSTS URI and returns Event::Reset.
+    requirements: &id012
+    - REQ-SDK-108
+  - id: EVT-SDK-HAL-USB-SETUP
+    name: SETUP packet
+    description: Usb0::poll sees ENDPTSETUPSTAT bit 0 and returns Event::Setup.
+    requirements: &id013
+    - REQ-SDK-109
+  - id: EVT-SDK-HAL-USB-SET-ADDRESS
+    name: Device address set
+    description: 'The firmware calls Usb0::set_address (USBADRA: effective after the status stage).'
+    requirements: *id004
+  - id: EVT-SDK-HAL-USB-ENABLE-EP
+    name: Endpoint enabled
+    description: The firmware calls Usb0::configure_ep for an endpoint 1 to 5.
+    requirements: *id004
+  - id: EVT-SDK-HAL-USB-DISABLE-EP
+    name: Endpoint disabled
+    description: The firmware calls Usb0::disable_ep for an enabled endpoint.
+    requirements: *id004
+  - id: EVT-SDK-HAL-TDQ-QUEUE
+    name: Transfer queued
+    description: The firmware calls Usb0::queue with a transfer for the queue's endpoint.
+    requirements:
+    - REQ-SDK-110
+    - REQ-SDK-111
+  - id: EVT-SDK-HAL-TDQ-RETIRE
+    name: Oldest transfer finished
+    description: Usb0::retire finds the oldest dTD of the queue inactive.
+    requirements: &id014
+    - REQ-SDK-110
+  - id: EVT-SDK-HAL-MBX-INIT
+    name: Mailbox initialised
+    description: The M4 calls Mailbox::init before it releases the M0APP.
+    requirements:
+    - REQ-SDK-112
+    - REQ-SDK-114
+  - id: EVT-SDK-HAL-MBX-SEND
+    name: Message sent
+    description: The producer calls Mailbox::send with one message.
+    requirements:
+    - REQ-SDK-112
+    - REQ-SDK-113
+    - REQ-SDK-114
+  - id: EVT-SDK-HAL-MBX-RECV
+    name: Message received
+    description: The consumer calls Mailbox::recv.
+    requirements:
+    - REQ-SDK-112
+    - REQ-SDK-114
+  - id: EVT-SDK-HAL-WWDT-START
+    name: Watchdog started
+    description: The firmware calls Wwdt::start or Wwdt::own (WDEN and WDRESET set, first feed).
+    requirements: &id005
+    - REQ-SDK-118
+  - id: EVT-SDK-HAL-WWDT-FEED
+    name: Watchdog fed
+    description: The firmware calls Wwdt::feed (0xAA, 0x55 with interrupts masked).
+    requirements: *id005
+  - id: EVT-SDK-HAL-WWDT-TIMEOUT
+    name: Watchdog timed out
+    description: 'The counter reached zero before a feed: the chip resets.'
+    requirements:
+    - REQ-SDK-118
+    - REQ-SDK-119
+  - id: EVT-SDK-HAL-WWDT-CLEAR
+    name: Reset flag cleared
+    description: The firmware calls Wwdt::clear_reset_flag.
+    requirements: &id019
+    - REQ-SDK-119
+  - id: EVT-SDK-HAL-LCD-ENABLE
+    name: LCD enabled
+    description: Lcd::init has programmed timing, base, palettes and format and set LcdEn.
+    requirements: &id006
+    - REQ-SDK-120
+  - id: EVT-SDK-HAL-LCD-WAIT
+    name: LCD enable wait elapsed
+    description: The caller's 100 ms delay after LcdEn has elapsed.
+    requirements: *id006
+  - id: EVT-SDK-HAL-LCD-POWER
+    name: LCD powered
+    description: Lcd::init sets LcdPwr.
+    requirements: *id006
+  - id: EVT-SDK-HAL-LCD-SWAP
+    name: Frame buffer swap requested
+    description: The firmware calls Lcd::swap (LNBU cleared, UPBASE written).
+    requirements: &id007
+    - REQ-SDK-121
+  - id: EVT-SDK-HAL-LCD-LNBU
+    name: Frame buffer swap taken
+    description: The controller raises LNBU at the next frame start.
+    requirements: *id007
+  - id: EVT-SDK-HAL-LCD-OFF
+    name: LCD off
+    description: The firmware calls Lcd::off (LcdPwr cleared, then LcdEn).
+    requirements: &id020
+    - REQ-SDK-124
+  - id: EVT-SDK-HAL-PCLK-START
+    name: Panel clock bring-up called
+    description: 'The panel firmware calls clocks::init_96mhz: SCS, CLKSRCSEL, PLL0CFG, PLL0CON with the feed sequence and
+      the dividers are written.'
+    requirements: &id008
+    - REQ-SDK-130
+  - id: EVT-SDK-HAL-PCLK-LOCK
+    name: PLL0 locked
+    description: PLL0STAT shows PLOCK.
+    requirements: *id008
+  - id: EVT-SDK-HAL-PCLK-SWITCH
+    name: Core clock switched
+    description: CCLKSEL and USBCLKSEL select PLL0 and PCONP powers the peripherals.
+    requirements: *id008
+  - id: EVT-SDK-HAL-I2C-BEGIN
+    name: Transaction begun
+    description: I2c::transaction sets STA for the first START.
+    requirements: *id004
+  - id: EVT-SDK-HAL-I2C-SEND
+    name: Next step sent
+    description: The driver writes the next address or data byte, or sets STA for a repeated START, and clears SI.
+    requirements: *id004
+  - id: EVT-SDK-HAL-I2C-ACK
+    name: Step acknowledged
+    description: 'SI shows the expected status: START or repeated START (0x08, 0x10) or an acknowledge (0x18, 0x28, 0x40,
+      0x50, 0x58 for a NACKed last read byte).'
+    requirements: *id004
+  - id: EVT-SDK-HAL-I2C-NACK
+    name: Not acknowledged or lost
+    description: SI shows a NACK, arbitration lost or another unexpected status.
+    requirements: *id004
+  - id: EVT-SDK-HAL-I2C-POLL
+    name: SI not yet set
+    description: One poll of CONSET finds SI clear.
+    requirements: &id021
+    - REQ-SDK-131
+  - id: EVT-SDK-HAL-I2C-STOP
+    name: STOP sent
+    description: 'The transaction ends: STO set and SI cleared, waiting for STO to clear within the budget.'
+    requirements:
+    - REQ-SDK-010
+    - REQ-SDK-131
+  - id: EVT-SDK-HAL-SW-DOWN
+    name: Switch sampled pressed
+    description: Switch::sample(true).
+    requirements: &id009
+    - REQ-SDK-133
+  - id: EVT-SDK-HAL-SW-UP
+    name: Switch sampled released
+    description: Switch::sample(false).
+    requirements: *id009
+  - id: EVT-SDK-HAL-LED-OFF
+    name: LED command off
+    description: LedEngine::command with mode 1.
+    requirements: &id010
+    - REQ-SDK-135
+  - id: EVT-SDK-HAL-LED-ON
+    name: LED command on
+    description: LedEngine::command with mode 2.
+    requirements: *id010
+  - id: EVT-SDK-HAL-LED-BLINK
+    name: LED command blink
+    description: LedEngine::command with mode 6 (synchronised) or 10 (free).
+    requirements: *id010
+  - id: EVT-SDK-HAL-LED-STEP
+    name: Blink step
+    description: LedEngine::step, about every 0.9 ms.
+    requirements: *id010
+  machines:
+  - id: SM-SDK-HAL-CLK
+    name: Host clock bring-up
+    description: 'PLL1 bring-up of spec 02 section 3 and UM10503 section 12.2.1: crystal, PLL1 at 102 MHz (non-integer mode,
+      output divided by 2), at least 50 µs on it, then DIRECT mode at 204 MHz. Clocks::assume_loader_state records the end
+      state when a resident loader already did it.'
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-CLK-IRC
+    variables:
+    - name: core_mhz
+      type: Integer
+      initial: 12
+    - name: waited_us
+      type: Integer
+      initial: 0
+    states:
+    - id: STATE-SDK-HAL-CLK-IRC
+      name: Core on the IRC
+      description: The core runs from the 12 MHz IRC; PLL1 is not used.
+      requirements: *id001
+    - id: STATE-SDK-HAL-CLK-STEP1
+      name: PLL1 step 1 locking
+      description: The crystal is enabled and PLL1 holds the 102 MHz step-1 word; the driver waits for LOCK.
+      requirements: *id001
+    - id: STATE-SDK-HAL-CLK-AT-102
+      name: Core on PLL1 at 102 MHz
+      description: BASE_M4_CLK runs from PLL1 at 102 MHz.
+      requirements: *id001
+    - id: STATE-SDK-HAL-CLK-AT-204
+      name: Core on PLL1 at 204 MHz
+      description: PLL1 is in DIRECT mode; the core runs at 204 MHz.
+      requirements: *id001
+      final: true
+    transitions:
+    - id: TR-SDK-HAL-CLK-START
+      from: STATE-SDK-HAL-CLK-IRC
+      to: STATE-SDK-HAL-CLK-STEP1
+      'on': EVT-SDK-HAL-CLK-START
+      effect: waited_us := 0
+      description: Enable the crystal, wait 250 µs and write the step-1 PLL1 word.
+      requirements: *id001
+    - id: TR-SDK-HAL-CLK-STEP1
+      from: STATE-SDK-HAL-CLK-STEP1
+      to: STATE-SDK-HAL-CLK-AT-102
+      'on': EVT-SDK-HAL-CLK-PLL1-LOCK
+      effect: core_mhz := 102
+      description: 'PLL1 locked: move BASE_M4_CLK to PLL1 (102 MHz).'
+      requirements: *id001
+    - id: TR-SDK-HAL-CLK-WAIT
+      from: STATE-SDK-HAL-CLK-AT-102
+      to: STATE-SDK-HAL-CLK-AT-102
+      'on': EVT-SDK-HAL-CLK-WAIT
+      effect: waited_us := waited_us + 50
+      description: Busy-wait 50 µs at 102 MHz.
+      requirements: *id001
+    - id: TR-SDK-HAL-CLK-DIRECT
+      from: STATE-SDK-HAL-CLK-AT-102
+      to: STATE-SDK-HAL-CLK-AT-204
+      'on': EVT-SDK-HAL-CLK-DIRECT
+      guard: waited_us >= 50
+      effect: core_mhz := 204
+      description: After the wait, switch PLL1 to DIRECT mode (204 MHz).
+      requirements: *id001
+    invariants:
+    - id: INV-SDK-HAL-CLK-TWO-STEP
+      requirements: *id001
+      expr: core_mhz > 110 implies waited_us >= 50
+      description: The core runs above 110 MHz only after at least 50 µs on the intermediate 102 MHz step.
+    - id: INV-SDK-HAL-CLK-FREQS
+      requirements: *id001
+      expr: core_mhz == 12 or core_mhz == 102 or core_mhz == 204
+      description: The core clock is only ever the IRC, the step-1 or the final PLL1 frequency.
+  - id: SM-SDK-HAL-EMMC
+    name: eMMC device session
+    description: 'The JEDEC device states the eMMC driver drives (spec 09 section 1): SD probes, CMD1 polling within the
+      caller''s limit, identification and bus switch, block transfers and the abort after a failed data phase. The poll
+      limit is modelled as 100.'
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-EMMC-UNINIT
+    variables:
+    - name: cmd1_polls
+      type: Integer
+      initial: 0
+    - name: max_cmd1
+      type: Integer
+      initial: 100
+    - name: ready
+      type: Boolean
+      initial: false
+    - name: not_mmc
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-HAL-EMMC-UNINIT
+      name: Not initialised
+      description: No bring-up has run; Emmc.info is None.
+      requirements: *id002
+    - id: STATE-SDK-HAL-EMMC-PROBE
+      name: Probing
+      description: CMD0 with the initialisation sequence, then the SD-only CMD8 and CMD55.
+      requirements:
+      - REQ-SDK-104
+      - REQ-SDK-105
+    - id: STATE-SDK-HAL-EMMC-IDENT
+      name: CMD1 polling
+      description: CMD1 with the sector-mode argument until power-up complete.
+      requirements: *id002
+    - id: STATE-SDK-HAL-EMMC-CONFIG
+      name: Identifying and configuring
+      description: CMD2, CMD3 (RCA 1), CMD9, CMD7, EXT_CSD, CMD6 switches, 8-bit bus at 51 MHz, CMD16.
+      requirements: *id002
+    - id: STATE-SDK-HAL-EMMC-TRANSFER
+      name: Transfer state
+      description: 'Initialised: block reads and writes run.'
+      requirements:
+      - REQ-SDK-104
+      - REQ-SDK-107
+    - id: STATE-SDK-HAL-EMMC-RECOVERING
+      name: Recovering
+      description: 'After a failed data phase: controller recovered, CMD12, CMD13 until the transfer state.'
+      requirements: *id003
+    - id: STATE-SDK-HAL-EMMC-FAILED
+      name: Bring-up failed
+      description: The bring-up ended with an error (SD card, CMD1 time-out, command error); a new init may follow.
+      requirements:
+      - REQ-SDK-104
+      - REQ-SDK-105
+    transitions:
+    - id: TR-SDK-HAL-EMMC-START
+      from: STATE-SDK-HAL-EMMC-UNINIT
+      to: STATE-SDK-HAL-EMMC-PROBE
+      'on': EVT-SDK-HAL-EMMC-INIT
+      effect: cmd1_polls := 0; ready := false; not_mmc := false
+      description: Start the bring-up.
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-RETRY
+      from: STATE-SDK-HAL-EMMC-FAILED
+      to: STATE-SDK-HAL-EMMC-PROBE
+      'on': EVT-SDK-HAL-EMMC-INIT
+      effect: cmd1_polls := 0; ready := false; not_mmc := false
+      description: Start the bring-up again after a failure.
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-SD
+      from: STATE-SDK-HAL-EMMC-PROBE
+      to: STATE-SDK-HAL-EMMC-FAILED
+      'on': EVT-SDK-HAL-EMMC-SD-ANSWER
+      effect: not_mmc := true
+      description: 'An SD card answered: refuse it (NotMmc).'
+      requirements: *id011
+    - id: TR-SDK-HAL-EMMC-MMC
+      from: STATE-SDK-HAL-EMMC-PROBE
+      to: STATE-SDK-HAL-EMMC-IDENT
+      'on': EVT-SDK-HAL-EMMC-SD-SILENT
+      description: 'No answer to the SD-only commands: an MMC device.'
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-PROBE-ERROR
+      from: STATE-SDK-HAL-EMMC-PROBE
+      to: STATE-SDK-HAL-EMMC-FAILED
+      'on': EVT-SDK-HAL-EMMC-CMD-ERROR
+      description: A probe command failed otherwise.
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-BUSY
+      from: STATE-SDK-HAL-EMMC-IDENT
+      to: STATE-SDK-HAL-EMMC-IDENT
+      'on': EVT-SDK-HAL-EMMC-CMD1-BUSY
+      guard: cmd1_polls + 1 < max_cmd1
+      effect: cmd1_polls := cmd1_polls + 1
+      description: 'Busy: poll CMD1 again while polls are left.'
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-TIMEOUT
+      from: STATE-SDK-HAL-EMMC-IDENT
+      to: STATE-SDK-HAL-EMMC-FAILED
+      'on': EVT-SDK-HAL-EMMC-CMD1-BUSY
+      guard: cmd1_polls + 1 >= max_cmd1
+      effect: cmd1_polls := cmd1_polls + 1
+      description: 'Busy at the last allowed poll: InitTimeout.'
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-READY
+      from: STATE-SDK-HAL-EMMC-IDENT
+      to: STATE-SDK-HAL-EMMC-CONFIG
+      'on': EVT-SDK-HAL-EMMC-CMD1-READY
+      effect: cmd1_polls := cmd1_polls + 1; ready := true
+      description: 'Power-up complete: keep the OCR (access mode).'
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-IDENT-ERROR
+      from: STATE-SDK-HAL-EMMC-IDENT
+      to: STATE-SDK-HAL-EMMC-FAILED
+      'on': EVT-SDK-HAL-EMMC-CMD-ERROR
+      description: CMD1 failed.
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-CONFIGURED
+      from: STATE-SDK-HAL-EMMC-CONFIG
+      to: STATE-SDK-HAL-EMMC-TRANSFER
+      'on': EVT-SDK-HAL-EMMC-CONFIG-DONE
+      description: 'Bring-up complete: CardInfo stored.'
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-CONFIG-ERROR
+      from: STATE-SDK-HAL-EMMC-CONFIG
+      to: STATE-SDK-HAL-EMMC-FAILED
+      'on': EVT-SDK-HAL-EMMC-CMD-ERROR
+      effect: ready := false
+      description: An identification or switch command failed.
+      requirements: *id002
+    - id: TR-SDK-HAL-EMMC-IO
+      from: STATE-SDK-HAL-EMMC-TRANSFER
+      to: STATE-SDK-HAL-EMMC-TRANSFER
+      'on': EVT-SDK-HAL-EMMC-BLOCK-IO
+      description: A block read or write completed.
+      requirements: *id003
+    - id: TR-SDK-HAL-EMMC-DATA-FAIL
+      from: STATE-SDK-HAL-EMMC-TRANSFER
+      to: STATE-SDK-HAL-EMMC-RECOVERING
+      'on': EVT-SDK-HAL-EMMC-DATA-FAIL
+      description: 'The data phase failed: abort.'
+      requirements: *id003
+    - id: TR-SDK-HAL-EMMC-RECOVERED
+      from: STATE-SDK-HAL-EMMC-RECOVERING
+      to: STATE-SDK-HAL-EMMC-TRANSFER
+      'on': EVT-SDK-HAL-EMMC-ABORT-DONE
+      description: Transfer stopped; the error is reported and later commands work.
+      requirements: *id003
+    invariants:
+    - id: INV-SDK-HAL-EMMC-CMD1-BOUNDED
+      requirements: *id002
+      expr: cmd1_polls <= max_cmd1
+      description: The bring-up never sends more CMD1 polls than the caller allowed.
+    - id: INV-SDK-HAL-EMMC-IO-ONLY-READY
+      requirements:
+      - REQ-SDK-104
+      - REQ-SDK-107
+      expr: (in_state(STATE-SDK-HAL-EMMC-TRANSFER) or in_state(STATE-SDK-HAL-EMMC-RECOVERING)) implies (ready and not not_mmc)
+      description: Block transfers and their recovery happen only on an MMC device that reported power-up complete.
+    - id: INV-SDK-HAL-EMMC-SD-REFUSED
+      requirements: *id011
+      expr: not_mmc implies in_state(STATE-SDK-HAL-EMMC-FAILED)
+      description: A card that answered an SD-only command never leaves the failed state until a new bring-up.
+  - id: SM-SDK-HAL-USB
+    name: USB0 device controller
+    description: 'The USB device states the polled USB0 driver drives (UM10503 chapter 24): attach with the pull-up, bus
+      reset to the default state, address, endpoints 1 to 5. Configuration requests above the controller are the firmware''s.'
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-USB-DETACHED
+    variables:
+    - name: addressed
+      type: Boolean
+      initial: false
+    - name: endpoints
+      type: Integer
+      initial: 0
+    states:
+    - id: STATE-SDK-HAL-USB-DETACHED
+      name: Detached
+      description: Controller brought up in device mode with endpoint 0 set up; pull-up off.
+      requirements: *id004
+    - id: STATE-SDK-HAL-USB-ATTACHED
+      name: Attached
+      description: Pull-up on; no bus reset seen yet.
+      requirements: *id004
+    - id: STATE-SDK-HAL-USB-DEFAULT
+      name: Default
+      description: 'After a bus reset: address 0, endpoints other than 0 disabled.'
+      requirements: *id012
+    - id: STATE-SDK-HAL-USB-ADDRESSED
+      name: Addressed
+      description: A device address is set.
+      requirements: *id004
+    transitions:
+    - id: TR-SDK-HAL-USB-CONNECT
+      from: STATE-SDK-HAL-USB-DETACHED
+      to: STATE-SDK-HAL-USB-ATTACHED
+      'on': EVT-SDK-HAL-USB-CONNECT
+      description: Switch the pull-up on.
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-RESET-ATTACHED
+      from: STATE-SDK-HAL-USB-ATTACHED
+      to: STATE-SDK-HAL-USB-DEFAULT
+      'on': EVT-SDK-HAL-USB-BUS-RESET
+      effect: addressed := false; endpoints := 0
+      description: 'Bus reset: clear the address, flush every endpoint, disable endpoints 1 to 5.'
+      requirements: *id012
+    - id: TR-SDK-HAL-USB-DISCONNECT-ATTACHED
+      from: STATE-SDK-HAL-USB-ATTACHED
+      to: STATE-SDK-HAL-USB-DETACHED
+      'on': EVT-SDK-HAL-USB-DISCONNECT
+      description: Switch the pull-up off.
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-RESET-DEFAULT
+      from: STATE-SDK-HAL-USB-DEFAULT
+      to: STATE-SDK-HAL-USB-DEFAULT
+      'on': EVT-SDK-HAL-USB-BUS-RESET
+      effect: addressed := false; endpoints := 0
+      description: 'Bus reset: clear the address, flush every endpoint, disable endpoints 1 to 5.'
+      requirements: *id012
+    - id: TR-SDK-HAL-USB-DISCONNECT-DEFAULT
+      from: STATE-SDK-HAL-USB-DEFAULT
+      to: STATE-SDK-HAL-USB-DETACHED
+      'on': EVT-SDK-HAL-USB-DISCONNECT
+      description: Switch the pull-up off.
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-RESET-ADDRESSED
+      from: STATE-SDK-HAL-USB-ADDRESSED
+      to: STATE-SDK-HAL-USB-DEFAULT
+      'on': EVT-SDK-HAL-USB-BUS-RESET
+      effect: addressed := false; endpoints := 0
+      description: 'Bus reset: clear the address, flush every endpoint, disable endpoints 1 to 5.'
+      requirements: *id012
+    - id: TR-SDK-HAL-USB-DISCONNECT-ADDRESSED
+      from: STATE-SDK-HAL-USB-ADDRESSED
+      to: STATE-SDK-HAL-USB-DETACHED
+      'on': EVT-SDK-HAL-USB-DISCONNECT
+      description: Switch the pull-up off.
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-SETUP-DEFAULT
+      from: STATE-SDK-HAL-USB-DEFAULT
+      to: STATE-SDK-HAL-USB-DEFAULT
+      'on': EVT-SDK-HAL-USB-SETUP
+      description: Read the SETUP packet with the trip wire and flush the pending endpoint 0 transfers.
+      requirements: *id013
+    - id: TR-SDK-HAL-USB-ENABLE-DEFAULT
+      from: STATE-SDK-HAL-USB-DEFAULT
+      to: STATE-SDK-HAL-USB-DEFAULT
+      'on': EVT-SDK-HAL-USB-ENABLE-EP
+      guard: endpoints < 5
+      effect: endpoints := endpoints + 1
+      description: Enable one more endpoint (data toggle reset).
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-DISABLE-DEFAULT
+      from: STATE-SDK-HAL-USB-DEFAULT
+      to: STATE-SDK-HAL-USB-DEFAULT
+      'on': EVT-SDK-HAL-USB-DISABLE-EP
+      guard: endpoints > 0
+      effect: endpoints := endpoints - 1
+      description: Disable an endpoint and flush it.
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-SETUP-ADDRESSED
+      from: STATE-SDK-HAL-USB-ADDRESSED
+      to: STATE-SDK-HAL-USB-ADDRESSED
+      'on': EVT-SDK-HAL-USB-SETUP
+      description: Read the SETUP packet with the trip wire and flush the pending endpoint 0 transfers.
+      requirements: *id013
+    - id: TR-SDK-HAL-USB-ENABLE-ADDRESSED
+      from: STATE-SDK-HAL-USB-ADDRESSED
+      to: STATE-SDK-HAL-USB-ADDRESSED
+      'on': EVT-SDK-HAL-USB-ENABLE-EP
+      guard: endpoints < 5
+      effect: endpoints := endpoints + 1
+      description: Enable one more endpoint (data toggle reset).
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-DISABLE-ADDRESSED
+      from: STATE-SDK-HAL-USB-ADDRESSED
+      to: STATE-SDK-HAL-USB-ADDRESSED
+      'on': EVT-SDK-HAL-USB-DISABLE-EP
+      guard: endpoints > 0
+      effect: endpoints := endpoints - 1
+      description: Disable an endpoint and flush it.
+      requirements: *id004
+    - id: TR-SDK-HAL-USB-ADDRESS
+      from: STATE-SDK-HAL-USB-DEFAULT
+      to: STATE-SDK-HAL-USB-ADDRESSED
+      'on': EVT-SDK-HAL-USB-SET-ADDRESS
+      effect: addressed := true
+      description: Set the address assigned by SET_ADDRESS.
+      requirements: *id004
+    invariants:
+    - id: INV-SDK-HAL-USB-RESET-CLEARS
+      requirements: *id012
+      expr: in_state(STATE-SDK-HAL-USB-DEFAULT) implies not addressed
+      description: In the default state reached by a bus reset no device address is set.
+    - id: INV-SDK-HAL-USB-ADDRESSED
+      requirements: *id004
+      expr: in_state(STATE-SDK-HAL-USB-ADDRESSED) implies addressed
+      description: The addressed state always has a device address.
+    - id: INV-SDK-HAL-USB-EP-BOUNDED
+      requirements:
+      - REQ-SDK-010
+      - REQ-SDK-108
+      expr: endpoints >= 0 and endpoints <= 5
+      description: At most the five endpoints besides endpoint 0 are enabled.
+  - id: SM-SDK-HAL-TDQ
+    name: USB transfer queue
+    description: 'One endpoint direction''s ring of transfer descriptors (usb::TdQueue): appended with the ATDTW procedure,
+      retired in order. The ring size is modelled as 4.'
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-TDQ-EMPTY
+    variables:
+    - name: pending
+      type: Integer
+      initial: 0
+    - name: capacity
+      type: Integer
+      initial: 4
+    - name: queued
+      type: Integer
+      initial: 0
+    - name: retired
+      type: Integer
+      initial: 0
+    states:
+    - id: STATE-SDK-HAL-TDQ-EMPTY
+      name: Empty
+      description: No transfer queued; the endpoint is not primed by the queue.
+      requirements: *id014
+    - id: STATE-SDK-HAL-TDQ-PARTIAL
+      name: Partly filled
+      description: At least one transfer queued and room for another.
+      requirements: *id014
+    - id: STATE-SDK-HAL-TDQ-FULL
+      name: Full
+      description: Every descriptor holds an unretired transfer.
+      requirements: &id015
+      - REQ-SDK-111
+    transitions:
+    - id: TR-SDK-HAL-TDQ-FIRST
+      from: STATE-SDK-HAL-TDQ-EMPTY
+      to: STATE-SDK-HAL-TDQ-PARTIAL
+      'on': EVT-SDK-HAL-TDQ-QUEUE
+      effect: pending := 1; queued := queued + 1
+      description: Point the queue head at the dTD and prime the endpoint.
+      requirements: *id014
+    - id: TR-SDK-HAL-TDQ-APPEND
+      from: STATE-SDK-HAL-TDQ-PARTIAL
+      to: STATE-SDK-HAL-TDQ-PARTIAL
+      'on': EVT-SDK-HAL-TDQ-QUEUE
+      guard: pending + 1 < capacity
+      effect: pending := pending + 1; queued := queued + 1
+      description: Link the dTD; re-prime if the endpoint ran dry (ATDTW).
+      requirements: *id014
+    - id: TR-SDK-HAL-TDQ-FILL
+      from: STATE-SDK-HAL-TDQ-PARTIAL
+      to: STATE-SDK-HAL-TDQ-FULL
+      'on': EVT-SDK-HAL-TDQ-QUEUE
+      guard: pending + 1 >= capacity
+      effect: pending := pending + 1; queued := queued + 1
+      description: Link the last free dTD.
+      requirements:
+      - REQ-SDK-110
+      - REQ-SDK-111
+    - id: TR-SDK-HAL-TDQ-REFUSE
+      from: STATE-SDK-HAL-TDQ-FULL
+      to: STATE-SDK-HAL-TDQ-FULL
+      'on': EVT-SDK-HAL-TDQ-QUEUE
+      description: 'Queue full: refuse the transfer, nothing changes.'
+      requirements: *id015
+    - id: TR-SDK-HAL-TDQ-RETIRE
+      from: STATE-SDK-HAL-TDQ-PARTIAL
+      to: STATE-SDK-HAL-TDQ-PARTIAL
+      'on': EVT-SDK-HAL-TDQ-RETIRE
+      guard: pending > 1
+      effect: pending := pending - 1; retired := retired + 1
+      description: Retire the oldest transfer.
+      requirements: *id014
+    - id: TR-SDK-HAL-TDQ-DRAIN
+      from: STATE-SDK-HAL-TDQ-PARTIAL
+      to: STATE-SDK-HAL-TDQ-EMPTY
+      'on': EVT-SDK-HAL-TDQ-RETIRE
+      guard: pending <= 1
+      effect: pending := 0; retired := retired + 1
+      description: Retire the last transfer.
+      requirements: *id014
+    - id: TR-SDK-HAL-TDQ-RETIRE-FULL
+      from: STATE-SDK-HAL-TDQ-FULL
+      to: STATE-SDK-HAL-TDQ-PARTIAL
+      'on': EVT-SDK-HAL-TDQ-RETIRE
+      effect: pending := pending - 1; retired := retired + 1
+      description: Retire the oldest transfer of a full queue.
+      requirements: *id014
+    invariants:
+    - id: INV-SDK-HAL-TDQ-BOUNDED
+      requirements: *id015
+      expr: pending >= 0 and pending <= capacity
+      description: The queue never holds more transfers than it has descriptors.
+    - id: INV-SDK-HAL-TDQ-ACCOUNTED
+      requirements: *id014
+      expr: pending == queued - retired and retired <= queued
+      description: Every queued transfer is pending or retired once, never retired before it was queued.
+    - id: INV-SDK-HAL-TDQ-STATE
+      requirements:
+      - REQ-SDK-110
+      - REQ-SDK-111
+      expr: (in_state(STATE-SDK-HAL-TDQ-EMPTY) implies pending == 0) and (in_state(STATE-SDK-HAL-TDQ-FULL) implies pending
+        == capacity)
+      description: The empty and full states match the number of pending transfers.
+  - id: SM-SDK-HAL-MBX
+    name: Mailbox ring
+    description: 'One ring of the M4-M0 mailbox (ADR-SDK-MAILBOX): RING_DATA = 2032 bytes with one byte always free; every
+      message modelled with the padded size 1004 of the test traffic (a 1000-byte payload).'
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-MBX-UNINIT
+    variables:
+    - name: used
+      type: Integer
+      initial: 0
+    - name: ring_data
+      type: Integer
+      initial: 2032
+    - name: size
+      type: Integer
+      initial: 1004
+    - name: sent
+      type: Integer
+      initial: 0
+    - name: received
+      type: Integer
+      initial: 0
+    states:
+    - id: STATE-SDK-HAL-MBX-UNINIT
+      name: Not initialised
+      description: 'Magic and version missing: send and receive are refused.'
+      requirements: &id016
+      - REQ-SDK-114
+    - id: STATE-SDK-HAL-MBX-EMPTY
+      name: Empty
+      description: Initialised, head equals tail.
+      requirements: &id017
+      - REQ-SDK-112
+    - id: STATE-SDK-HAL-MBX-NONEMPTY
+      name: Holding messages
+      description: Initialised, at least one message between tail and head.
+      requirements:
+      - REQ-SDK-112
+      - REQ-SDK-113
+    transitions:
+    - id: TR-SDK-HAL-MBX-INIT
+      from: STATE-SDK-HAL-MBX-UNINIT
+      to: STATE-SDK-HAL-MBX-EMPTY
+      'on': EVT-SDK-HAL-MBX-INIT
+      effect: used := 0; sent := 0; received := 0
+      description: Clear both rings, write version, then magic.
+      requirements:
+      - REQ-SDK-112
+      - REQ-SDK-114
+    - id: TR-SDK-HAL-MBX-SEND-UNINIT
+      from: STATE-SDK-HAL-MBX-UNINIT
+      to: STATE-SDK-HAL-MBX-UNINIT
+      'on': EVT-SDK-HAL-MBX-SEND
+      description: 'Refused: NotInitialised.'
+      requirements: *id016
+    - id: TR-SDK-HAL-MBX-RECV-UNINIT
+      from: STATE-SDK-HAL-MBX-UNINIT
+      to: STATE-SDK-HAL-MBX-UNINIT
+      'on': EVT-SDK-HAL-MBX-RECV
+      description: 'Refused: NotInitialised.'
+      requirements: *id016
+    - id: TR-SDK-HAL-MBX-SEND-FIRST
+      from: STATE-SDK-HAL-MBX-EMPTY
+      to: STATE-SDK-HAL-MBX-NONEMPTY
+      'on': EVT-SDK-HAL-MBX-SEND
+      guard: used + size <= ring_data - 1
+      effect: used := used + size; sent := sent + 1
+      description: Write the message, then publish head after a barrier.
+      requirements: *id017
+    - id: TR-SDK-HAL-MBX-SEND
+      from: STATE-SDK-HAL-MBX-NONEMPTY
+      to: STATE-SDK-HAL-MBX-NONEMPTY
+      'on': EVT-SDK-HAL-MBX-SEND
+      guard: used + size <= ring_data - 1
+      effect: used := used + size; sent := sent + 1
+      description: Append a message while it fits.
+      requirements:
+      - REQ-SDK-112
+      - REQ-SDK-113
+    - id: TR-SDK-HAL-MBX-SEND-FULL
+      from: STATE-SDK-HAL-MBX-NONEMPTY
+      to: STATE-SDK-HAL-MBX-NONEMPTY
+      'on': EVT-SDK-HAL-MBX-SEND
+      guard: used + size > ring_data - 1
+      description: 'Refused: Full; the ring is unchanged.'
+      requirements: &id018
+      - REQ-SDK-113
+    - id: TR-SDK-HAL-MBX-RECV
+      from: STATE-SDK-HAL-MBX-NONEMPTY
+      to: STATE-SDK-HAL-MBX-NONEMPTY
+      'on': EVT-SDK-HAL-MBX-RECV
+      guard: used > size
+      effect: used := used - size; received := received + 1
+      description: Take the oldest message; more remain.
+      requirements: *id017
+    - id: TR-SDK-HAL-MBX-RECV-LAST
+      from: STATE-SDK-HAL-MBX-NONEMPTY
+      to: STATE-SDK-HAL-MBX-EMPTY
+      'on': EVT-SDK-HAL-MBX-RECV
+      guard: used <= size
+      effect: used := 0; received := received + 1
+      description: Take the last message.
+      requirements: *id017
+    invariants:
+    - id: INV-SDK-HAL-MBX-BOUNDED
+      requirements: *id018
+      expr: used >= 0 and used <= ring_data - 1
+      description: 'The ring never holds more than RING_DATA - 1 bytes: one byte stays free, so a full ring is not empty.'
+    - id: INV-SDK-HAL-MBX-ONCE
+      requirements: *id017
+      expr: used == (sent - received) * size and received <= sent
+      description: Every sent message is in the ring or received once; nothing is received that was not sent.
+    - id: INV-SDK-HAL-MBX-EMPTY
+      requirements: *id017
+      expr: in_state(STATE-SDK-HAL-MBX-EMPTY) implies used == 0
+      description: The empty state holds no bytes.
+  - id: SM-SDK-HAL-WWDT
+    name: Windowed watchdog
+    description: 'The WWDT as a plain reset watchdog (UM10503 chapter 37): once WDEN and WDRESET are set no register write
+      clears them; only a chip reset stops it. WDTOF survives the watchdog reset.'
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-WWDT-STOPPED
+    variables:
+    - name: wdtof
+      type: Boolean
+      initial: false
+    - name: timeouts
+      type: Integer
+      initial: 0
+    states:
+    - id: STATE-SDK-HAL-WWDT-STOPPED
+      name: Not running
+      description: 'After a chip reset: the watchdog is off; WDTOF tells a watchdog reset.'
+      requirements: *id019
+    - id: STATE-SDK-HAL-WWDT-RUNNING
+      name: Running
+      description: Enabled with reset; must be fed within its time-out.
+      requirements: *id005
+    transitions:
+    - id: TR-SDK-HAL-WWDT-START
+      from: STATE-SDK-HAL-WWDT-STOPPED
+      to: STATE-SDK-HAL-WWDT-RUNNING
+      'on': EVT-SDK-HAL-WWDT-START
+      description: Set TC, WDEN, WDRESET and feed once.
+      requirements: *id005
+    - id: TR-SDK-HAL-WWDT-FEED
+      from: STATE-SDK-HAL-WWDT-RUNNING
+      to: STATE-SDK-HAL-WWDT-RUNNING
+      'on': EVT-SDK-HAL-WWDT-FEED
+      description: Reload the counter.
+      requirements: *id005
+    - id: TR-SDK-HAL-WWDT-TIMEOUT
+      from: STATE-SDK-HAL-WWDT-RUNNING
+      to: STATE-SDK-HAL-WWDT-STOPPED
+      'on': EVT-SDK-HAL-WWDT-TIMEOUT
+      effect: wdtof := true; timeouts := timeouts + 1
+      description: Chip reset by the watchdog; WDTOF set.
+      requirements:
+      - REQ-SDK-118
+      - REQ-SDK-119
+    - id: TR-SDK-HAL-WWDT-CLEAR
+      from: STATE-SDK-HAL-WWDT-STOPPED
+      to: STATE-SDK-HAL-WWDT-STOPPED
+      'on': EVT-SDK-HAL-WWDT-CLEAR
+      effect: wdtof := false
+      description: Clear WDTOF after reading the reset cause.
+      requirements: *id019
+    invariants:
+    - id: INV-SDK-HAL-WWDT-FLAG
+      requirements:
+      - REQ-SDK-118
+      - REQ-SDK-119
+      expr: wdtof implies timeouts > 0
+      description: The watchdog is reported as the reset cause only after a watchdog time-out.
+  - id: SM-SDK-HAL-LCD
+    name: LCD controller
+    description: Start-up order of spec 07 section 1.2 and the double buffering of section 1.3.
+    owner: FU-SDK-LPC43XX-HAL
+    initial: STATE-SDK-HAL-LCD-OFF
+    variables:
+    - name: waited_ms
+      type: Integer
+      initial: 0
+    - name: swap_pending
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-HAL-LCD-OFF
+      name: 'Off'
+      description: Controller disabled, panel unpowered.
+      requirements:
+      - REQ-SDK-120
+      - REQ-SDK-124
+    - id: STATE-SDK-HAL-LCD-ENABLED
+      name: Enabled
+      description: Timing, base and palettes programmed, LcdEn set, panel not yet powered.
+      requirements: *id006
+    - id: STATE-SDK-HAL-LCD-ON
+      name: 'On'
+      description: 'LcdPwr set: the panel shows the frame buffer.'
+      requirements:
+      - REQ-SDK-120
+      - REQ-SDK-121
+    transitions:
+    - id: TR-SDK-HAL-LCD-ENABLE
+      from: STATE-SDK-HAL-LCD-OFF
+      to: STATE-SDK-HAL-LCD-ENABLED
+      'on': EVT-SDK-HAL-LCD-ENABLE
+      effect: waited_ms := 0; swap_pending := false
+      description: Program the controller and set LcdEn.
+      requirements: *id006
+    - id: TR-SDK-HAL-LCD-WAIT
+      from: STATE-SDK-HAL-LCD-ENABLED
+      to: STATE-SDK-HAL-LCD-ENABLED
+      'on': EVT-SDK-HAL-LCD-WAIT
+      effect: waited_ms := waited_ms + 100
+      description: Wait 100 ms.
+      requirements: *id006
+    - id: TR-SDK-HAL-LCD-POWER
+      from: STATE-SDK-HAL-LCD-ENABLED
+      to: STATE-SDK-HAL-LCD-ON
+      'on': EVT-SDK-HAL-LCD-POWER
+      guard: waited_ms >= 100
+      description: Set LcdPwr after the wait.
+      requirements: *id006
+    - id: TR-SDK-HAL-LCD-SWAP
+      from: STATE-SDK-HAL-LCD-ON
+      to: STATE-SDK-HAL-LCD-ON
+      'on': EVT-SDK-HAL-LCD-SWAP
+      effect: swap_pending := true
+      description: Request the new frame buffer.
+      requirements: *id007
+    - id: TR-SDK-HAL-LCD-SWAPPED
+      from: STATE-SDK-HAL-LCD-ON
+      to: STATE-SDK-HAL-LCD-ON
+      'on': EVT-SDK-HAL-LCD-LNBU
+      effect: swap_pending := false
+      description: The new buffer shows; the old may be drawn into.
+      requirements: *id007
+    - id: TR-SDK-HAL-LCD-OFF
+      from: STATE-SDK-HAL-LCD-ON
+      to: STATE-SDK-HAL-LCD-OFF
+      'on': EVT-SDK-HAL-LCD-OFF
+      effect: swap_pending := false
+      description: Clear LcdPwr, then LcdEn.
+      requirements: *id020
+    invariants:
+    - id: INV-SDK-HAL-LCD-POWER-AFTER-WAIT
+      requirements: *id006
+      expr: in_state(STATE-SDK-HAL-LCD-ON) implies waited_ms >= 100
+      description: The panel is powered only 100 ms or more after the controller was enabled.
+    - id: INV-SDK-HAL-LCD-SWAP-WHILE-ON
+      requirements: *id007
+      expr: swap_pending implies in_state(STATE-SDK-HAL-LCD-ON)
+      description: A frame buffer swap is pending only while the panel is on.
+    - id: INV-SDK-HAL-LCD-UNPOWERED-WHEN-OFF
+      requirements: *id020
+      expr: in_state(STATE-SDK-HAL-LCD-OFF) implies not swap_pending
+      description: 'Switching the LCD off ends any pending swap: no frame is shown from an unpowered panel.'
+  - id: SM-SDK-HAL-PCLK
+    name: Panel clock bring-up
+    description: Clock bring-up of the panel MCU in the order of spec 06 section 1.1 (IRC, PLL0 M = 8, P = 1, dividers,
+      lock, then CCLK and USB clock from PLL0, then PCONP).
+    owner: FU-SDK-LPC40XX-HAL
+    initial: STATE-SDK-HAL-PCLK-IRC
+    variables:
+    - name: locked
+      type: Boolean
+      initial: false
+    - name: cclk_mhz
+      type: Integer
+      initial: 12
+    states:
+    - id: STATE-SDK-HAL-PCLK-IRC
+      name: Core on the IRC
+      description: 'Reset state: the core runs from the 12 MHz IRC.'
+      requirements: *id008
+    - id: STATE-SDK-HAL-PCLK-PLL0-STARTING
+      name: PLL0 starting
+      description: PLL0 configured and enabled; the core still runs from the IRC.
+      requirements: *id008
+    - id: STATE-SDK-HAL-PCLK-LOCKED
+      name: PLL0 locked
+      description: PLOCK seen; the core still runs from the IRC.
+      requirements: *id008
+    - id: STATE-SDK-HAL-PCLK-AT-96
+      name: Core on PLL0 at 96 MHz
+      description: CCLK and the USB clock select PLL0; peripherals powered.
+      requirements: *id008
+      final: true
+    transitions:
+    - id: TR-SDK-HAL-PCLK-CONFIGURE
+      from: STATE-SDK-HAL-PCLK-IRC
+      to: STATE-SDK-HAL-PCLK-PLL0-STARTING
+      'on': EVT-SDK-HAL-PCLK-START
+      description: Write the spec 06 section 1.1 values.
+      requirements: *id008
+    - id: TR-SDK-HAL-PCLK-LOCK
+      from: STATE-SDK-HAL-PCLK-PLL0-STARTING
+      to: STATE-SDK-HAL-PCLK-LOCKED
+      'on': EVT-SDK-HAL-PCLK-LOCK
+      effect: locked := true
+      description: PLL0 locked.
+      requirements: *id008
+    - id: TR-SDK-HAL-PCLK-SWITCH
+      from: STATE-SDK-HAL-PCLK-LOCKED
+      to: STATE-SDK-HAL-PCLK-AT-96
+      'on': EVT-SDK-HAL-PCLK-SWITCH
+      guard: locked
+      effect: cclk_mhz := 96
+      description: Switch CCLK and USBCLKSEL to PLL0, power the peripherals.
+      requirements: *id008
+    invariants:
+    - id: INV-SDK-HAL-PCLK-LOCKED
+      requirements: *id008
+      expr: cclk_mhz == 96 implies locked
+      description: The core runs from PLL0 only after PLL0 locked.
+    - id: INV-SDK-HAL-PCLK-FREQS
+      requirements: *id008
+      expr: cclk_mhz == 12 or cclk_mhz == 96
+      description: The core clock is the IRC or 96 MHz.
+  - id: SM-SDK-HAL-I2C
+    name: I2C0 master transaction
+    description: 'One polled I2C0 master transaction (UM10562 chapter 22, Tables 507 and 508): every wait for SI is bounded
+      by the poll budget (modelled as 3), and every transaction ends with a STOP.'
+    owner: FU-SDK-LPC40XX-HAL
+    initial: STATE-SDK-HAL-I2C-IDLE
+    variables:
+    - name: polls
+      type: Integer
+      initial: 0
+    - name: budget
+      type: Integer
+      initial: 3
+    - name: failed
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-HAL-I2C-IDLE
+      name: Idle
+      description: No transaction on the bus.
+      requirements:
+      - REQ-SDK-010
+      - REQ-SDK-131
+    - id: STATE-SDK-HAL-I2C-WAIT
+      name: Waiting for SI
+      description: A START, address or data byte is out; the driver polls SI.
+      requirements: *id021
+    - id: STATE-SDK-HAL-I2C-BUSY
+      name: Transferring
+      description: The last step was acknowledged; the next byte or a repeated START follows.
+      requirements: *id004
+    - id: STATE-SDK-HAL-I2C-ERROR
+      name: Failed
+      description: A NACK, arbitration loss, bus error or time-out; the STOP follows.
+      requirements: *id021
+    transitions:
+    - id: TR-SDK-HAL-I2C-BEGIN
+      from: STATE-SDK-HAL-I2C-IDLE
+      to: STATE-SDK-HAL-I2C-WAIT
+      'on': EVT-SDK-HAL-I2C-BEGIN
+      effect: polls := 0; failed := false
+      description: Set STA.
+      requirements: *id004
+    - id: TR-SDK-HAL-I2C-POLL
+      from: STATE-SDK-HAL-I2C-WAIT
+      to: STATE-SDK-HAL-I2C-WAIT
+      'on': EVT-SDK-HAL-I2C-POLL
+      guard: polls + 1 < budget
+      effect: polls := polls + 1
+      description: 'SI clear: poll again while the budget lasts.'
+      requirements: *id021
+    - id: TR-SDK-HAL-I2C-TIMEOUT
+      from: STATE-SDK-HAL-I2C-WAIT
+      to: STATE-SDK-HAL-I2C-ERROR
+      'on': EVT-SDK-HAL-I2C-POLL
+      guard: polls + 1 >= budget
+      effect: polls := polls + 1; failed := true
+      description: 'Budget spent: Error::Timeout.'
+      requirements: *id021
+    - id: TR-SDK-HAL-I2C-ACKED
+      from: STATE-SDK-HAL-I2C-WAIT
+      to: STATE-SDK-HAL-I2C-BUSY
+      'on': EVT-SDK-HAL-I2C-ACK
+      description: Acknowledged.
+      requirements: *id004
+    - id: TR-SDK-HAL-I2C-NACKED
+      from: STATE-SDK-HAL-I2C-WAIT
+      to: STATE-SDK-HAL-I2C-ERROR
+      'on': EVT-SDK-HAL-I2C-NACK
+      effect: failed := true
+      description: NACK, arbitration lost or bus error.
+      requirements: *id004
+    - id: TR-SDK-HAL-I2C-NEXT
+      from: STATE-SDK-HAL-I2C-BUSY
+      to: STATE-SDK-HAL-I2C-WAIT
+      'on': EVT-SDK-HAL-I2C-SEND
+      effect: polls := 0
+      description: Send the next byte or a repeated START.
+      requirements: *id004
+    - id: TR-SDK-HAL-I2C-DONE
+      from: STATE-SDK-HAL-I2C-BUSY
+      to: STATE-SDK-HAL-I2C-IDLE
+      'on': EVT-SDK-HAL-I2C-STOP
+      description: 'All operations done: STOP.'
+      requirements:
+      - REQ-SDK-010
+      - REQ-SDK-131
+    - id: TR-SDK-HAL-I2C-ABORT
+      from: STATE-SDK-HAL-I2C-ERROR
+      to: STATE-SDK-HAL-I2C-IDLE
+      'on': EVT-SDK-HAL-I2C-STOP
+      effect: polls := 0
+      description: STOP after the error, which is returned.
+      requirements: *id021
+    invariants:
+    - id: INV-SDK-HAL-I2C-POLLS-BOUNDED
+      requirements: *id021
+      expr: polls <= budget
+      description: No wait for SI polls longer than the budget.
+    - id: INV-SDK-HAL-I2C-IDLE-CLEAN
+      requirements: *id021
+      expr: in_state(STATE-SDK-HAL-I2C-ERROR) implies failed
+      description: The error state is reached only through a reported failure, which the STOP then ends.
+  - id: SM-SDK-HAL-SW
+    name: Panel switch
+    description: 'Hold detection of spec 06 section 4.2: Pressed on the first pressed sample, Held after the hold count
+      (modelled as 3; the spec''s 100), Released and, without a hold, ReleasedNoHold.'
+    owner: FU-SDK-LPC40XX-HAL
+    initial: STATE-SDK-HAL-SW-RELEASED
+    variables:
+    - name: samples
+      type: Integer
+      initial: 0
+    - name: hold
+      type: Integer
+      initial: 3
+    - name: released_no_hold
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-HAL-SW-RELEASED
+      name: Released
+      description: The last sample was released.
+      requirements: *id009
+    - id: STATE-SDK-HAL-SW-PRESSED
+      name: Pressed
+      description: Pressed for fewer samples than the hold count.
+      requirements: *id009
+    - id: STATE-SDK-HAL-SW-HELD
+      name: Held
+      description: Pressed for the hold count; Held was reported once.
+      requirements: *id009
+    transitions:
+    - id: TR-SDK-HAL-SW-PRESS
+      from: STATE-SDK-HAL-SW-RELEASED
+      to: STATE-SDK-HAL-SW-PRESSED
+      'on': EVT-SDK-HAL-SW-DOWN
+      effect: samples := 0; released_no_hold := false
+      description: Report Pressed.
+      requirements: *id009
+    - id: TR-SDK-HAL-SW-COUNT
+      from: STATE-SDK-HAL-SW-PRESSED
+      to: STATE-SDK-HAL-SW-PRESSED
+      'on': EVT-SDK-HAL-SW-DOWN
+      guard: samples + 1 < hold
+      effect: samples := samples + 1
+      description: Count a pressed sample.
+      requirements: *id009
+    - id: TR-SDK-HAL-SW-HOLD
+      from: STATE-SDK-HAL-SW-PRESSED
+      to: STATE-SDK-HAL-SW-HELD
+      'on': EVT-SDK-HAL-SW-DOWN
+      guard: samples + 1 >= hold
+      effect: samples := samples + 1
+      description: Report Held.
+      requirements: *id009
+    - id: TR-SDK-HAL-SW-KEEP
+      from: STATE-SDK-HAL-SW-HELD
+      to: STATE-SDK-HAL-SW-HELD
+      'on': EVT-SDK-HAL-SW-DOWN
+      description: 'Still pressed: nothing more to report.'
+      requirements: *id009
+    - id: TR-SDK-HAL-SW-SHORT
+      from: STATE-SDK-HAL-SW-PRESSED
+      to: STATE-SDK-HAL-SW-RELEASED
+      'on': EVT-SDK-HAL-SW-UP
+      effect: released_no_hold := true
+      description: Report Released, then ReleasedNoHold.
+      requirements: *id009
+    - id: TR-SDK-HAL-SW-LONG
+      from: STATE-SDK-HAL-SW-HELD
+      to: STATE-SDK-HAL-SW-RELEASED
+      'on': EVT-SDK-HAL-SW-UP
+      effect: released_no_hold := false
+      description: Report Released only.
+      requirements: *id009
+    invariants:
+    - id: INV-SDK-HAL-SW-HELD-AFTER-HOLD
+      requirements: *id009
+      expr: in_state(STATE-SDK-HAL-SW-HELD) implies samples >= hold
+      description: Held is reported only after the hold count of pressed samples.
+    - id: INV-SDK-HAL-SW-PRESSED-BELOW-HOLD
+      requirements: *id009
+      expr: in_state(STATE-SDK-HAL-SW-PRESSED) implies samples < hold
+      description: A press below the hold count is not yet held.
+    - id: INV-SDK-HAL-SW-NO-HOLD-ONLY-SHORT
+      requirements: *id009
+      expr: released_no_hold implies in_state(STATE-SDK-HAL-SW-RELEASED)
+      description: ReleasedNoHold belongs to a release.
+  - id: SM-SDK-HAL-LED
+    name: Panel LED
+    description: 'One of the twelve LEDs of spec 06 section 4.3: off, on, or blinking with a phase of max(P/2, 1) + 1 steps
+      (modelled with phase 3).'
+    owner: FU-SDK-LPC40XX-HAL
+    initial: STATE-SDK-HAL-LED-OFF
+    variables:
+    - name: left
+      type: Integer
+      initial: 0
+    - name: phase
+      type: Integer
+      initial: 3
+    states:
+    - id: STATE-SDK-HAL-LED-OFF
+      name: 'Off'
+      description: 'Mode 1: dark; the stored colour is kept.'
+      requirements: *id010
+    - id: STATE-SDK-HAL-LED-ON
+      name: 'On'
+      description: 'Mode 2: the colour shows steadily.'
+      requirements: *id010
+    - id: STATE-SDK-HAL-LED-LIT
+      name: Blinking, lit
+      description: Mode 6 or 10 in the lit half of its period.
+      requirements: *id010
+    - id: STATE-SDK-HAL-LED-DARK
+      name: Blinking, dark
+      description: Mode 6 or 10 in the dark half of its period.
+      requirements: *id010
+    transitions:
+    - id: TR-SDK-HAL-LED-OFF-OFF
+      from: STATE-SDK-HAL-LED-OFF
+      to: STATE-SDK-HAL-LED-OFF
+      'on': EVT-SDK-HAL-LED-OFF
+      description: Switch the LED off; its colour is kept.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-ON-OFF
+      from: STATE-SDK-HAL-LED-OFF
+      to: STATE-SDK-HAL-LED-ON
+      'on': EVT-SDK-HAL-LED-ON
+      effect: left := 0
+      description: Show the colour steadily.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-BLINK-OFF
+      from: STATE-SDK-HAL-LED-OFF
+      to: STATE-SDK-HAL-LED-LIT
+      'on': EVT-SDK-HAL-LED-BLINK
+      effect: left := phase
+      description: Start blinking lit, a full phase ahead.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-OFF-ON
+      from: STATE-SDK-HAL-LED-ON
+      to: STATE-SDK-HAL-LED-OFF
+      'on': EVT-SDK-HAL-LED-OFF
+      description: Switch the LED off; its colour is kept.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-ON-ON
+      from: STATE-SDK-HAL-LED-ON
+      to: STATE-SDK-HAL-LED-ON
+      'on': EVT-SDK-HAL-LED-ON
+      effect: left := 0
+      description: Show the colour steadily.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-BLINK-ON
+      from: STATE-SDK-HAL-LED-ON
+      to: STATE-SDK-HAL-LED-LIT
+      'on': EVT-SDK-HAL-LED-BLINK
+      effect: left := phase
+      description: Start blinking lit, a full phase ahead.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-OFF-LIT
+      from: STATE-SDK-HAL-LED-LIT
+      to: STATE-SDK-HAL-LED-OFF
+      'on': EVT-SDK-HAL-LED-OFF
+      description: Switch the LED off; its colour is kept.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-ON-LIT
+      from: STATE-SDK-HAL-LED-LIT
+      to: STATE-SDK-HAL-LED-ON
+      'on': EVT-SDK-HAL-LED-ON
+      effect: left := 0
+      description: Show the colour steadily.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-BLINK-LIT
+      from: STATE-SDK-HAL-LED-LIT
+      to: STATE-SDK-HAL-LED-LIT
+      'on': EVT-SDK-HAL-LED-BLINK
+      effect: left := phase
+      description: Start blinking lit, a full phase ahead.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-OFF-DARK
+      from: STATE-SDK-HAL-LED-DARK
+      to: STATE-SDK-HAL-LED-OFF
+      'on': EVT-SDK-HAL-LED-OFF
+      description: Switch the LED off; its colour is kept.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-ON-DARK
+      from: STATE-SDK-HAL-LED-DARK
+      to: STATE-SDK-HAL-LED-ON
+      'on': EVT-SDK-HAL-LED-ON
+      effect: left := 0
+      description: Show the colour steadily.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-BLINK-DARK
+      from: STATE-SDK-HAL-LED-DARK
+      to: STATE-SDK-HAL-LED-LIT
+      'on': EVT-SDK-HAL-LED-BLINK
+      effect: left := phase
+      description: Start blinking lit, a full phase ahead.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-TICK-LIT
+      from: STATE-SDK-HAL-LED-LIT
+      to: STATE-SDK-HAL-LED-LIT
+      'on': EVT-SDK-HAL-LED-STEP
+      guard: left > 1
+      effect: left := left - 1
+      description: Count down the phase.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-TOGGLE-LIT
+      from: STATE-SDK-HAL-LED-LIT
+      to: STATE-SDK-HAL-LED-DARK
+      'on': EVT-SDK-HAL-LED-STEP
+      guard: left <= 1
+      effect: left := phase
+      description: 'Phase over: toggle and restart the phase.'
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-TICK-DARK
+      from: STATE-SDK-HAL-LED-DARK
+      to: STATE-SDK-HAL-LED-DARK
+      'on': EVT-SDK-HAL-LED-STEP
+      guard: left > 1
+      effect: left := left - 1
+      description: Count down the phase.
+      requirements: *id010
+    - id: TR-SDK-HAL-LED-TOGGLE-DARK
+      from: STATE-SDK-HAL-LED-DARK
+      to: STATE-SDK-HAL-LED-LIT
+      'on': EVT-SDK-HAL-LED-STEP
+      guard: left <= 1
+      effect: left := phase
+      description: 'Phase over: toggle and restart the phase.'
+      requirements: *id010
+    invariants:
+    - id: INV-SDK-HAL-LED-PHASE-BOUNDED
+      requirements: *id010
+      expr: left >= 0 and left <= phase
+      description: The blink countdown stays within one phase.
+    - id: INV-SDK-HAL-LED-BLINK-COUNTS
+      requirements: *id010
+      expr: (in_state(STATE-SDK-HAL-LED-LIT) or in_state(STATE-SDK-HAL-LED-DARK)) implies left >= 1
+      description: A blinking LED always has steps left in its phase.
+  flows:
+  - id: FLOW-SDK-HAL-INTER-CORE-MESSAGE
+    title: Message from one LPC4350 core to the other
+    kind: data
+    direction: internal
+    frequency: realtime
+    sourceRef: FU-SDK-LPC43XX-HAL
+    destinationRef: FU-SDK-LPC43XX-HAL
+    description: The M4 initialises the mailbox before it releases the M0APP; a producer core appends a message to its ring,
+      publishes it and signals the other core, which clears its event latch and takes the message.
+    entry:
+    - init-mailbox
+    exits:
+    - receive-message
+    steps:
+    - id: init-mailbox
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-MAILBOX
+      action: 'M4: clear both rings, write the version, then the magic; then release the M0APP.'
+      dataOut:
+      - DO-SDK-HAL-MAILBOX-MESSAGE
+      next:
+      - send-message
+    - id: send-message
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-MAILBOX
+      action: 'Producer: write the message after head, DMB, store the new head, DMB and SEV.'
+      dataIn:
+      - DO-SDK-HAL-MAILBOX-MESSAGE
+      next:
+      - receive-message
+    - id: receive-message
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-MAILBOX
+      action: 'Consumer: clear the TXEV latch, read the message at tail, DMB, store the new tail.'
+      dataOut:
+      - DO-SDK-HAL-MAILBOX-MESSAGE
+  - id: FLOW-SDK-HAL-EMMC-BLOCK-IO
+    title: eMMC bring-up and block transfers
+    kind: data
+    direction: outbound
+    frequency: on-demand
+    sourceRef: FU-SDK-LPC43XX-HAL
+    destinationRef: FU-SDK-LPC43XX-HAL
+    description: The eMMC driver brings the device up per spec 09 section 1 (reading EXT_CSD for the size) and then reads
+      and writes 512-byte blocks with the addressing the device reported; a failed data phase is aborted.
+    entry:
+    - bring-up
+    exits:
+    - transfer-blocks
+    - abort-transfer
+    steps:
+    - id: bring-up
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-EMMC
+      action: CMD0, SD probes, CMD1 polling, identification, EXT_CSD read, switch to 8 bits at 51 MHz.
+      dataOut:
+      - DO-SDK-HAL-EMMC-BLOCK
+      next:
+      - transfer-blocks
+    - id: transfer-blocks
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-EMMC
+      action: CMD17/18 or CMD24/25 (CMD12 after several blocks) through the data FIFO.
+      dataIn:
+      - DO-SDK-HAL-EMMC-BLOCK
+      dataOut:
+      - DO-SDK-HAL-EMMC-BLOCK
+      onError:
+      - abort-transfer
+    - id: abort-transfer
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-EMMC
+      action: Recover the controller, CMD12, CMD13 until the transfer state; return the error.
+      dataIn:
+      - DO-SDK-HAL-EMMC-BLOCK
+  - id: FLOW-SDK-HAL-USB-DEVICE
+    title: USB device traffic through USB0
+    kind: data
+    direction: bidirectional
+    frequency: realtime
+    sourceRef: FU-SDK-LPC43XX-HAL
+    destinationRef: FU-SDK-LPC43XX-HAL
+    description: The firmware polls USB0 for bus events, answers SETUP packets on endpoint 0 and streams data on the other
+      endpoints through transfer descriptors, queued without gaps and retired in order.
+    entry:
+    - poll-events
+    exits:
+    - retire-transfers
+    steps:
+    - id: poll-events
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-USB0
+      action: 'Poll: bus reset, port change, SETUP (trip wire), completion, suspend.'
+      dataOut:
+      - DO-SDK-HAL-USB-TRANSFER
+      next:
+      - queue-transfers
+    - id: queue-transfers
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-USB0
+      action: Start or queue transfers on the enabled endpoints.
+      dataIn:
+      - DO-SDK-HAL-USB-TRANSFER
+      next:
+      - retire-transfers
+    - id: retire-transfers
+      kind: system_action
+      ref: FU-SDK-LPC43XX-HAL
+      interfaceRef: IF-SDK-HAL-USB0
+      action: Retire finished transfers in order with their remaining bytes and error bits.
+      dataOut:
+      - DO-SDK-HAL-USB-TRANSFER
+  - id: FLOW-SDK-HAL-PANEL-INPUT-AND-LEDS
+    title: Panel controls in, LEDs out
+    kind: data
+    direction: internal
+    frequency: realtime
+    sourceRef: FU-SDK-LPC40XX-HAL
+    destinationRef: FU-SDK-LPC40XX-HAL
+    description: The panel firmware reads the touch keys over I2C, turns sampled switch and encoder levels into events,
+      applies LED commands and drives the LED slots on PWM1.
+    entry:
+    - read-touch-keys
+    exits:
+    - drive-led-slots
+    steps:
+    - id: read-touch-keys
+      kind: system_action
+      ref: FU-SDK-LPC40XX-HAL
+      interfaceRef: IF-SDK-HAL-TOUCH
+      action: Start the touch controller once, then read key status registers 3 and 4.
+      dataOut:
+      - DO-SDK-HAL-TOUCH-KEYS
+      next:
+      - decode-inputs
+    - id: decode-inputs
+      kind: system_action
+      ref: FU-SDK-LPC40XX-HAL
+      interfaceRef: IF-SDK-HAL-PANEL-UI
+      action: Turn switch samples into pressed, held and released events and encoder samples into counts.
+      dataOut:
+      - DO-SDK-HAL-SWITCH-EVENT
+      next:
+      - apply-led-commands
+    - id: apply-led-commands
+      kind: system_action
+      ref: FU-SDK-LPC40XX-HAL
+      interfaceRef: IF-SDK-HAL-PANEL-UI
+      action: Apply LED commands and advance the blink steps.
+      dataIn:
+      - DO-SDK-HAL-LED-COMMAND
+      next:
+      - drive-led-slots
+    - id: drive-led-slots
+      kind: system_action
+      ref: FU-SDK-LPC40XX-HAL
+      interfaceRef: IF-SDK-HAL-LPC40XX
+      action: Blank PWM1, switch the slot, show its duties.
+      dataIn:
+      - DO-SDK-HAL-LED-COMMAND

@@ -1,0 +1,197 @@
+# Cortex-M0APP view (REQ-SDK-002): same peripherals and addresses, the M0APP's own NVIC
+# connections (UM10503 §8.6.2 Table 76), Cortex-M0 core with 2 priority bits (Armv6-M).
+_include:
+  - common.yaml
+_modify:
+  cpu:
+    name: CM0
+    fpuPresent: false
+    mpuPresent: false
+    nvicPrioBits: 2
+"*":
+  _delete:
+    _interrupts:
+      - "*"
+RTC:
+  _add:
+    _interrupts:
+      RTC:
+        value: 0
+        description: "UM10503 Table 76: M0_RTC"
+CREG:
+  _add:
+    _interrupts:
+      M4CORE:
+        value: 1
+        description: "UM10503 Table 76: M0_M4CORE: interrupt from the M4 core (TXEV)"
+      M0SUB:
+        value: 31
+        description: "UM10503 Table 76: M0_M0SUB: TXEV from the M0SUB core"
+GPDMA:
+  _add:
+    _interrupts:
+      DMA:
+        value: 2
+        description: "UM10503 Table 76: M0_DMA"
+ATIMER:
+  _add:
+    _interrupts:
+      FLASH_EEPROM_ATIMER:
+        value: 4
+        description: "UM10503 Table 76: M0_FLASHEEPROMAT: flash bank A, flash bank B, EEPROM and alarm timer ORed"
+ETHERNET:
+  _add:
+    _interrupts:
+      ETHERNET:
+        value: 5
+        description: "UM10503 Table 76: M0_ETHERNET"
+SDMMC:
+  _add:
+    _interrupts:
+      SDIO:
+        value: 6
+        description: "UM10503 Table 76: M0_SDIO: SD/MMC"
+LCD:
+  _add:
+    _interrupts:
+      LCD:
+        value: 7
+        description: "UM10503 Table 76: M0_LCD"
+USB0:
+  _add:
+    _interrupts:
+      USB0:
+        value: 8
+        description: "UM10503 Table 76: M0_USB0: OTG"
+USB1:
+  _add:
+    _interrupts:
+      USB1:
+        value: 9
+        description: "UM10503 Table 76: M0_USB1"
+SCT:
+  _add:
+    _interrupts:
+      SCT:
+        value: 10
+        description: "UM10503 Table 76: M0_SCT: SCT combined"
+RITIMER:
+  _add:
+    _interrupts:
+      RITIMER_OR_WWDT:
+        value: 11
+        description: "UM10503 Table 76: M0_RITIMER_OR_WWDT"
+TIMER0:
+  _add:
+    _interrupts:
+      TIMER0:
+        value: 12
+        description: "UM10503 Table 76: M0_TIMER0"
+GPIO_GROUP_INT1:
+  _add:
+    _interrupts:
+      GINT1:
+        value: 13
+        description: "UM10503 Table 76: M0_GINT1: GPIO global interrupt 1"
+GPIO_PIN_INT:
+  _add:
+    _interrupts:
+      PIN_INT4:
+        value: 14
+        description: "UM10503 Table 76: PIN_INT4: GPIO pin interrupt 4"
+TIMER3:
+  _add:
+    _interrupts:
+      TIMER3:
+        value: 15
+        description: "UM10503 Table 76: M0_TIMER3"
+MCPWM:
+  _add:
+    _interrupts:
+      MCPWM:
+        value: 16
+        description: "UM10503 Table 76: M0_MCPWM"
+ADC0:
+  _add:
+    _interrupts:
+      ADC0:
+        value: 17
+        description: "UM10503 Table 76: M0_ADC0"
+I2C0:
+  _add:
+    _interrupts:
+      I2C0_OR_I2C1:
+        value: 18
+        description: "UM10503 Table 76: M0_I2C0_OR_I2C1"
+SGPIO:
+  _add:
+    _interrupts:
+      SGPIO:
+        value: 19
+        description: "UM10503 Table 76: M0_SGPIO"
+SPI:
+  _add:
+    _interrupts:
+      SPI_OR_DAC:
+        value: 20
+        description: "UM10503 Table 76: M0_SPI_OR_DAC"
+ADC1:
+  _add:
+    _interrupts:
+      ADC1:
+        value: 21
+        description: "UM10503 Table 76: M0_ADC1"
+SSP0:
+  _add:
+    _interrupts:
+      SSP0_OR_SSP1:
+        value: 22
+        description: "UM10503 Table 76: M0_SSP0_OR_SSP1"
+EVENTROUTER:
+  _add:
+    _interrupts:
+      EVENTROUTER:
+        value: 23
+        description: "UM10503 Table 76: M0_EVENTROUTER"
+USART0:
+  _add:
+    _interrupts:
+      USART0:
+        value: 24
+        description: "UM10503 Table 76: M0_USART0"
+UART1:
+  _add:
+    _interrupts:
+      UART1:
+        value: 25
+        description: "UM10503 Table 76: M0_UART1: modem/UART1"
+USART2:
+  _add:
+    _interrupts:
+      USART2_OR_C_CAN1:
+        value: 26
+        description: "UM10503 Table 76: M0_USART2_OR_C_CAN1"
+USART3:
+  _add:
+    _interrupts:
+      USART3:
+        value: 27
+        description: "UM10503 Table 76: M0_USART3"
+I2S0:
+  _add:
+    _interrupts:
+      I2S0_OR_I2S1_OR_QEI:
+        value: 28
+        description: "UM10503 Table 76: M0_I2S0_OR_I2S1_QEI"
+C_CAN0:
+  _add:
+    _interrupts:
+      C_CAN0:
+        value: 29
+        description: "UM10503 Table 76: M0_C_CAN0"
+SPIFI:
+  _add:
+    _interrupts:
+      SPIFI_OR_ADCHS:
+        value: 30
+        description: "UM10503 Table 76: M0_SPIFI_OR_ADCHS"

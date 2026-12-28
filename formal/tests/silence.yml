@@ -1,0 +1,9 @@
+# Verification manifest: formal/ohl/silence.qnt (Quint), read by the engineering model. Results:
+# formal/check.sh writes formal/test-results/formal.json. Method: analysis (exhaustive TLC).
+spec: formal/ohl/silence.qnt
+properties:
+  # sound, inTime, inTimeStopped: a live DSP is not given up, a stopped one is found in time
+  # TRLC-LINKS: REQ-SDK-024
+  - sound
+  - inTime
+  - inTimeStopped

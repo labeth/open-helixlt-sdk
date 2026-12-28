@@ -1,0 +1,242 @@
+exit Some(0)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+warning[host-records] record 0: not installable: replaces the host firmware (and with it update mode), but the image does not declare a spec 08 §7 update service
+warning[host-records] record 1: not installable: replaces the host firmware (and with it update mode), but the image does not declare a spec 08 §7 update service
+warning[panel-version] record 3: the unit's panel version is unknown: pass --baseline <package the unit runs> (its record 3 gives the version) or --unit-panel-version (`hxupdate inspect` cannot report it)
+warning[record3] record 3: no baseline package to compare record 3 with: pass --baseline <package the unit runs>
+simulator timing mode `unknown`: this run cannot qualify the package for a unit (needs `--exact` and --sim-log)
+written: records [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 1, 0], 16 chunks; recorded in <D>/runs.txt
+--- stderr
+  record  2 verified (1/16)
+  record  3 verified (2/16)
+  record  4 verified (3/16)
+  record  5 verified (4/16)
+  record  6 verified (5/16)
+  record  7 verified (6/16)
+  record  8 verified (7/16)
+  record  9 verified (8/16)
+  record 10 verified (9/16)
+  record 11 verified (10/16)
+  record 12 verified (11/16)
+  record 13 verified (12/16)
+  record 14 verified (13/16)
+  record 15 verified (14/16)
+  record  1 verified (15/16)
+  record  0 verified (16/16)
+--- file runs.txt
+cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98 target=usbip-external cuts=0 bricks=0 ok=true timing=unknown late_calls=- seq=spec3 plan=- sim=- inspect=full snap=- anom=0 records=2,3,4,5,6,7,8,9,10,11,12,13,14,15,1,0
+--- file u.log
+target Simulator, access ReadWrite, open stream 0x1001 -> 0x03ef
+reply timeout 1800 s, 630.0000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+package: sha256=cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+> cmd 1 Hello [4 bytes] aa000001
+< Hello(67372033) [01040404]
+> cmd 3 Info [4 bytes] aa000003
+< Info([16, 3, 1, 0, 2, 0, 3, 1, 0]) [100000000300000001000000000000000200000000000000…(+12)]
+> cmd 2 Begin [4 bytes] aa000002
+< Begin(0) [00000000]
+inspect: full
+> cmd 4 PartitionInfo { index: 0 } [8 bytes] aa00000400000000
+  reply timeout 5285.1456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 2, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800302000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 1 } [8 bytes] aa00000401000000
+  reply timeout 5285.1456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 3, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800303000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 2 } [8 bytes] aa00000402000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 3 } [8 bytes] aa00000403000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 4 } [8 bytes] aa00000404000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 5 } [8 bytes] aa00000405000000
+  reply timeout 10236.76416 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 6 } [8 bytes] aa00000406000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 7 } [8 bytes] aa00000407000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 8 } [8 bytes] aa00000408000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 9 } [8 bytes] aa00000409000000
+  reply timeout 7927.23456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 10 } [8 bytes] aa0000040a000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 11 } [8 bytes] aa0000040b000000
+  reply timeout 169444.63872 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 12 } [8 bytes] aa0000040c000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 13 } [8 bytes] aa0000040d000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 14 } [8 bytes] aa0000040e000000
+  reply timeout 169444.63872 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 15 } [8 bytes] aa0000040f000000
+  reply timeout 364157.3376 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+sequence: spec3
+= record 2: 0x1800 bytes
+> cmd 5 select [00000002, 00000000, 00000680, a5fbd321, 488c7544, 00000000, 00000000] [32 bytes] aa00000502000000000000008006000021d3fba544758c48…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher a5fbd321.488c7544 [6676 bytes] aa0000070000000021d3fba544758c488006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 3: 0x410 bytes
+> cmd 5 select [00000003, 00000000, 00000184, 9dbff775, c46193d5, 00000000, 00000000] [32 bytes] aa00000503000000000000008401000075f7bf9dd59361c4…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 388 words fletcher 9dbff775.c46193d5 [1572 bytes] aa0000070000000075f7bf9dd59361c48401000003261156…(+1548)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 4: 0x1800 bytes
+> cmd 5 select [00000004, 00000000, 00000680, fde4fd23, 58631c40, 00000000, 00000000] [32 bytes] aa00000504000000000000008006000023fde4fd401c6358…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher fde4fd23.58631c40 [6676 bytes] aa0000070000000023fde4fd401c63588006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 5: 0x1800 bytes
+> cmd 5 select [00000005, 00000000, 00000680, 68108ded, 7b5d0cac, 00000000, 00000000] [32 bytes] aa000005050000000000000080060000ed8d1068ac0c5d7b…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher 68108ded.7b5d0cac [6676 bytes] aa00000700000000ed8d1068ac0c5d7b8006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 6: 0x1800 bytes
+> cmd 5 select [00000006, 00000000, 00000680, b83542f8, a57c9716, 00000000, 00000000] [32 bytes] aa000005060000000000000080060000f84235b816977ca5…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher b83542f8.a57c9716 [6676 bytes] aa00000700000000f84235b816977ca58006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 7: 0x1800 bytes
+> cmd 5 select [00000007, 00000000, 00000680, 41e09e42, 481b3282, 00000000, 00000000] [32 bytes] aa000005070000000000000080060000429ee04182321b48…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher 41e09e42.481b3282 [6676 bytes] aa00000700000000429ee04182321b488006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 8: 0x1800 bytes
+> cmd 5 select [00000008, 00000000, 00000680, 4ad98f20, 185308c6, 00000000, 00000000] [32 bytes] aa000005080000000000000080060000208fd94ac6085318…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher 4ad98f20.185308c6 [6676 bytes] aa00000700000000208fd94ac60853188006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 9: 0x1800 bytes
+> cmd 5 select [00000009, 00000000, 00000680, d519fbda, 82b8d952, 00000000, 00000000] [32 bytes] aa000005090000000000000080060000dafb19d552d9b882…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher d519fbda.82b8d952 [6676 bytes] aa00000700000000dafb19d552d9b8828006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 10: 0x1800 bytes
+> cmd 5 select [0000000a, 00000000, 00000680, 6929b0cb, 9c81baf0, 00000000, 00000000] [32 bytes] aa0000050a0000000000000080060000cbb02969f0ba819c…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher 6929b0cb.9c81baf0 [6676 bytes] aa00000700000000cbb02969f0ba819c8006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 11: 0x1800 bytes
+> cmd 5 select [0000000b, 00000000, 00000680, d2ea3005, 085fa67c, 00000000, 00000000] [32 bytes] aa0000050b00000000000000800600000530ead27ca65f08…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher d2ea3005.085fa67c [6676 bytes] aa000007000000000530ead27ca65f088006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 12: 0x1800 bytes
+> cmd 5 select [0000000c, 00000000, 00000680, 29325ef9, a8f47794, 00000000, 00000000] [32 bytes] aa0000050c0000000000000080060000f95e32299477f4a8…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher 29325ef9.a8f47794 [6676 bytes] aa00000700000000f95e32299477f4a88006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 13: 0x1800 bytes
+> cmd 5 select [0000000d, 00000000, 00000680, b302ea3f, 3d009908, 00000000, 00000000] [32 bytes] aa0000050d00000000000000800600003fea02b30899003d…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher b302ea3f.3d009908 [6676 bytes] aa000007000000003fea02b30899003d8006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 14: 0x1800 bytes
+> cmd 5 select [0000000e, 00000000, 00000680, 93026126, 5556b5ba, 00000000, 00000000] [32 bytes] aa0000050e000000000000008006000026610293bab55655…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher 93026126.5556b5ba [6676 bytes] aa0000070000000026610293bab556558006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 15: 0x1800 bytes
+> cmd 5 select [0000000f, 00000000, 00000680, fd52c1ec, 674eec2e, 00000000, 00000000] [32 bytes] aa0000050f0000000000000080060000ecc152fd2eec4e67…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 1664 words fletcher fd52c1ec.674eec2e [6676 bytes] aa00000700000000ecc152fd2eec4e678006000003261156…(+6652)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+= record 1: 0x2000 bytes
+> cmd 4 PartitionInfo { index: 1 } [8 bytes] aa00000401000000
+  reply timeout 5285.1456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 3, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800303000000040000000000000000000000…(+4)]
+> cmd 5 select [00000001, 00000000, 00000880, 1018a846, 847f3c04, 00000000, 00000000] [32 bytes] aa00000501000000000000008008000046a81810043c7f84…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 2176 words fletcher 1018a846.847f3c04 [8724 bytes] aa0000070000000046a81810043c7f848008000003261156…(+8700)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+> cmd 4 PartitionInfo { index: 1 } [8 bytes] aa00000401000000
+  reply timeout 5285.1456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58785792, kind: 3, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000810303000000040000000000000000000000…(+4)]
+= record 0: 0x2000 bytes
+> cmd 4 PartitionInfo { index: 0 } [8 bytes] aa00000400000000
+  reply timeout 5285.1456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 2, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800302000000040000000000000000000000…(+4)]
+> cmd 5 select [00000000, 00000000, 00000880, 1018a846, 847f3c04, 00000000, 00000000] [32 bytes] aa00000500000000000000008008000046a81810043c7f84…(+8)
+< SelectOk([4096, 4, 1, 1, 10000, 2, 1, 10000, 3, 1, 5000, 4, 2, 1]) [010000000010000004000000010000000100000010270000…(+36)]
+> cmd 6 Open [4 bytes] aa000006
+< Open(0) [00000000]
+> cmd 7 chunk #0 2176 words fletcher 1018a846.847f3c04 [8724 bytes] aa0000070000000046a81810043c7f848008000003261156…(+8700)
+< Chunk(0) [0000000000000000]
+> cmd 9 Finish [4 bytes] aa000009
+< Finish(0) [00000000]
+> cmd 4 PartitionInfo { index: 0 } [8 bytes] aa00000400000000
+  reply timeout 5285.1456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58785792, kind: 2, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000810302000000040000000000000000000000…(+4)]
+> cmd 10 End { flag: 1, extra: 0 } [12 bytes] aa00000a0100000000000000
+< (unit reset after cmd 10)
+update: complete records=2,3,4,5,6,7,8,9,10,11,12,13,14,15,1,0 chunks=16
+pipe: repeats=0 trailing=0 foreign=0

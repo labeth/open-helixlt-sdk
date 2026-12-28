@@ -1,0 +1,93 @@
+# Fuzz targets (cargo-fuzz, nightly; docs/static-analysis.md). A workspace of its own: the
+# libFuzzer runtime is not a dependency of the SDK.
+[package]
+name = "helixlt-sdk-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+hxpkg = { path = "../crates/hxpkg" }
+hxupdate = { path = "../crates/hxupdate" }
+helixlt-bsp = { path = "../crates/helixlt-bsp" }
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "hxpkg_package"
+path = "fuzz_targets/hxpkg_package.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hxpkg_archive"
+path = "fuzz_targets/hxpkg_archive.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hxpkg_iff"
+path = "fuzz_targets/hxpkg_iff.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hxpkg_images"
+path = "fuzz_targets/hxpkg_images.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hxupdate_proto"
+path = "fuzz_targets/hxupdate_proto.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ohl_frame"
+path = "fuzz_targets/ohl_frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ohl_stream"
+path = "fuzz_targets/ohl_stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "panel_link"
+path = "fuzz_targets/panel_link.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "usb_msc"
+path = "fuzz_targets/usb_msc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hxupdate_out_transfers"
+path = "fuzz_targets/hxupdate_out_transfers.rs"
+test = false
+doc = false
+bench = false

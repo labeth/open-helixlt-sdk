@@ -1,0 +1,237 @@
+{
+  "schema": "engmod-kani-results/1",
+  "kaniVersion": "0.68.0",
+  "cbmcVersion": "6.11.0",
+  "harnesses": [
+    {
+      "crate": "helixlt-bsp",
+      "crateDir": "../crates/helixlt-bsp",
+      "harness": "host::dsp::proof_slot_windows_4",
+      "file": "../crates/helixlt-bsp/src/host/dsp.rs",
+      "line": 2004,
+      "verdict": "successful",
+      "checks": 82,
+      "failedChecks": 0,
+      "unreachableChecks": 0,
+      "covers": {
+        "total": 2,
+        "satisfied": 2,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+    },
+    {
+      "crate": "helixlt-bsp",
+      "crateDir": "../crates/helixlt-bsp",
+      "harness": "host::dsp::proof_slot_windows_6",
+      "file": "../crates/helixlt-bsp/src/host/dsp.rs",
+      "line": 1995,
+      "verdict": "successful",
+      "checks": 82,
+      "failedChecks": 0,
+      "unreachableChecks": 0,
+      "covers": {
+        "total": 2,
+        "satisfied": 2,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+    },
+    {
+      "crate": "helixlt-bsp",
+      "crateDir": "../crates/helixlt-bsp",
+      "harness": "host::dsp::proof_slot_windows_8",
+      "file": "../crates/helixlt-bsp/src/host/dsp.rs",
+      "line": 1986,
+      "verdict": "successful",
+      "checks": 82,
+      "failedChecks": 0,
+      "unreachableChecks": 0,
+      "covers": {
+        "total": 2,
+        "satisfied": 2,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+    },
+    {
+      "crate": "helixlt-bsp",
+      "crateDir": "../crates/helixlt-bsp",
+      "harness": "txring::proof_spsc_indices",
+      "file": "../crates/helixlt-bsp/src/txring.rs",
+      "line": 204,
+      "verdict": "successful",
+      "checks": 312,
+      "failedChecks": 0,
+      "unreachableChecks": 1,
+      "covers": {
+        "total": 1,
+        "satisfied": 1,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 10,
+      "unwindSource": "attribute",
+      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+    },
+    {
+      "crate": "hxpkg",
+      "crateDir": "../crates/hxpkg",
+      "harness": "checksum::verification::fletcher_record_bytes_round_trip",
+      "file": "../crates/hxpkg/src/checksum.rs",
+      "line": 162,
+      "verdict": "successful",
+      "checks": 150,
+      "failedChecks": 0,
+      "unreachableChecks": 4,
+      "covers": {
+        "total": 1,
+        "satisfied": 1,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "sourceSha256": "6b8d9a4c83e306e174abe894782cc7221bfffae9c8ea59c9ef04f5cc7831e68c"
+    },
+    {
+      "crate": "hxpkg",
+      "crateDir": "../crates/hxpkg",
+      "harness": "checksum::verification::fletcher_update_is_incremental",
+      "file": "../crates/hxpkg/src/checksum.rs",
+      "line": 176,
+      "verdict": "successful",
+      "checks": 142,
+      "failedChecks": 0,
+      "unreachableChecks": 3,
+      "covers": {
+        "total": 1,
+        "satisfied": 1,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 4,
+      "unwindSource": "attribute",
+      "sourceSha256": "6b8d9a4c83e306e174abe894782cc7221bfffae9c8ea59c9ef04f5cc7831e68c"
+    },
+    {
+      "crate": "hxpkg",
+      "crateDir": "../crates/hxpkg",
+      "harness": "checksum::verification::fletcher_zero_words_match_zero_bytes",
+      "file": "../crates/hxpkg/src/checksum.rs",
+      "line": 190,
+      "verdict": "successful",
+      "checks": 183,
+      "failedChecks": 0,
+      "unreachableChecks": 3,
+      "covers": {
+        "total": 1,
+        "satisfied": 1,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 5,
+      "unwindSource": "attribute",
+      "sourceSha256": "6b8d9a4c83e306e174abe894782cc7221bfffae9c8ea59c9ef04f5cc7831e68c"
+    },
+    {
+      "crate": "hxupdate",
+      "crateDir": "../crates/hxupdate",
+      "harness": "proto::verification::chunk_encode_decode_round_trips",
+      "file": "../crates/hxupdate/src/proto.rs",
+      "line": 831,
+      "verdict": "successful",
+      "checks": 786,
+      "failedChecks": 0,
+      "unreachableChecks": 8,
+      "covers": {
+        "total": 1,
+        "satisfied": 1,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 6,
+      "unwindSource": "attribute",
+      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+    },
+    {
+      "crate": "hxupdate",
+      "crateDir": "../crates/hxupdate",
+      "harness": "proto::verification::parse_frame_stays_in_bounds",
+      "file": "../crates/hxupdate/src/proto.rs",
+      "line": 772,
+      "verdict": "successful",
+      "checks": 305,
+      "failedChecks": 0,
+      "unreachableChecks": 4,
+      "covers": {
+        "total": 2,
+        "satisfied": 2,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 13,
+      "unwindSource": "attribute",
+      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+    },
+    {
+      "crate": "hxupdate",
+      "crateDir": "../crates/hxupdate",
+      "harness": "proto::verification::request_decode_stays_in_bounds",
+      "file": "../crates/hxupdate/src/proto.rs",
+      "line": 810,
+      "verdict": "successful",
+      "checks": 482,
+      "failedChecks": 0,
+      "unreachableChecks": 6,
+      "covers": {
+        "total": 3,
+        "satisfied": 3,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 8,
+      "unwindSource": "attribute",
+      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+    },
+    {
+      "crate": "hxupdate",
+      "crateDir": "../crates/hxupdate",
+      "harness": "proto::verification::select_frame_round_trips",
+      "file": "../crates/hxupdate/src/proto.rs",
+      "line": 792,
+      "verdict": "successful",
+      "checks": 425,
+      "failedChecks": 0,
+      "unreachableChecks": 7,
+      "covers": {
+        "total": 1,
+        "satisfied": 1,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "unwind": 13,
+      "unwindSource": "attribute",
+      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+    },
+    {
+      "crate": "lpc43xx-hal",
+      "crateDir": "../crates/lpc43xx-hal",
+      "harness": "mailbox::proof_data_off_in_bounds",
+      "file": "../crates/lpc43xx-hal/src/mailbox.rs",
+      "line": 301,
+      "verdict": "successful",
+      "checks": 7,
+      "failedChecks": 0,
+      "unreachableChecks": 0,
+      "covers": {
+        "total": 0,
+        "satisfied": 0,
+        "unsatisfiable": 0,
+        "unreachable": 0
+      },
+      "sourceSha256": "e5aec9b6ab351e83a957337a2d89b8c97f0f5d404990cb65a534ab15408ecbb9"
+    }
+  ]
+}

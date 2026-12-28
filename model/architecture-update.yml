@@ -1,0 +1,46 @@
+schemaVersion: 3
+# Interfaces and data of the USB update and recovery client (hxupdate, FU-SDK-HXUPDATE) besides the USB update
+# protocol (IF-SDK-USB-UPDATE) and the command line (IF-SDK-UPDATE-CLI) of architecture.yml.
+architecture:
+  interfaces:
+  - id: IF-SDK-UPD-LOG
+    name: Update log file
+    protocol: 'Text file, one line per request, reply, decision and anomaly (--log FILE; required for a unit write)'
+    owner: FU-SDK-HXUPDATE
+  - id: IF-SDK-UPD-RUN-RECORDS
+    name: Simulator run records
+    protocol: 'Text file of key=value run lines ($XDG_STATE_HOME/hxupdate/runs.txt), keyed by archive or host image
+      SHA-256'
+    owner: FU-SDK-HXUPDATE
+  - id: IF-SDK-UPD-SIM-LOG
+    name: Simulator log input
+    protocol: 'Text log of an open-helixlt-sim run (simulator commit, timing mode, timing, rom, ident and snapshot
+      lines), read by attest-timing and attest-sweep'
+    owner: FU-SDK-HXUPDATE
+  - id: IF-SDK-UPD-KNOWN-SITES
+    name: Known-sites file
+    protocol: 'Text file (docs/known-sites.md) from the user: the accesses to unmodelled memory a run may make, and the
+      accepted vendor images; read by the attest commands, sweep-run and the write gate, which refuse without it'
+    owner: FU-SDK-HXUPDATE
+  - id: IF-SDK-UPD-EMMC-IMAGE
+    name: Raw eMMC image input
+    protocol: 'Raw eMMC image files with the spec 09 section 2.1 partition map, read by emmc-compare and image-check'
+    owner: FU-SDK-HXUPDATE
+  - id: IF-SDK-UPD-REF-USBIP
+    name: Reference unit over USB/IP
+    protocol: 'USB/IP server (TCP) exporting the reference unit with the unit''s VID:PID and the bulk pipe of
+      interface 0, with power-cycle control for sweeps'
+    owner: FU-SDK-HXUPDATE
+  dataObjects:
+  - id: DO-SDK-UPD-REQUEST
+    name: Update-service request (spec 08 section 7.4 command word and arguments)
+  - id: DO-SDK-UPD-REPLY
+    name: Update-service reply (spec 08 section 7.4)
+  - id: DO-SDK-UPD-RUN-RECORD
+    name: Simulator run record (target, cuts, bricks, timing, plan, simulator commit)
+  - id: DO-SDK-UPD-SIM-LOG
+    name: Simulator log
+  - id: DO-SDK-UPD-KNOWN-SITES
+    name: Known sites (accesses to unmodelled memory with bounds, vendor image hashes)
+  - id: DO-SDK-UPD-EMMC-IMAGE
+    name: Raw eMMC image

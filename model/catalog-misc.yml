@@ -1,0 +1,36 @@
+schemaVersion: 3
+catalog:
+  events:
+  - id: EVT-TPL-HOST-START
+    name: the host template starts
+    definition: The host template's Cortex-M4 firmware leaves reset and takes the board.
+  - id: EVT-PKG-INSPECT
+    name: the developer inspects a package
+    definition: The developer runs hxpkg info on a package file.
+  states:
+  - id: CST-TPL-PANEL-RUNNING
+    name: the panel template runs
+    definition: The panel template firmware runs on the panel controller after its start-up.
+  - id: CST-TPL-PROBE-RUNNING
+    name: the bring-up probe runs
+    definition: The bring-up probe image (templates/host/probe) runs on the host controller, from RAM.
+  - id: CST-TPL-SOFTWARE-RUNNING
+    name: software of the SDK runs
+    definition: A program built from the SDK runs on the host controller, a DSP or the panel controller.
+  conditions:
+  - id: CND-TPL-UNIT-PROBE
+    name: a build of the bring-up probe for a real unit is requested
+    definition: The developer runs cargo xtask probe without --sim, or builds the probe crate without its feature for
+      the simulator.
+  - id: CND-PKG-HOST-UNDECLARED
+    name: the package replaces the host records with an undeclared image
+    definition: Record 0 or record 1 of the package differs from the same record of the baseline package, and its
+      host image does not carry the update-service declaration of spec 08 section 7.
+  - id: CND-POL-LINT-RISE
+    name: a crate exceeds its recorded finding count of a ratchet lint
+    definition: Clippy reports more findings of a lint listed in lint-ratchet.toml in a crate than the baseline
+      recorded for that crate.
+  - id: CND-POL-COUNTEREXAMPLE
+    name: the model checker finds a counterexample to a formal model
+    definition: quint run or quint verify reports a violated invariant or temporal property of a specification under
+      formal/.

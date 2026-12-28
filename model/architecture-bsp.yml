@@ -1,0 +1,57 @@
+schemaVersion: 3
+# Interfaces and data objects of the board support package (FU-SDK-BSP): the wire protocols, storage layout and USB
+# functions crates/helixlt-bsp implements (README module table, docs/link-protocol.md, specs 03, 06, 08, 09, 10).
+architecture:
+  interfaces:
+  - id: IF-SDK-BSP-OHL
+    name: Host-DSP link (OHL)
+    protocol: OHL frames over continuous full-duplex SPI, one link per DSP (docs/link-protocol.md, spec 03 section 4)
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-DSP-BOOT
+    name: DSP SPI-slave boot
+    protocol: Boot stream over SPI, 16-bit frames LSB first, with the reset, chip-select and ready-line sequence of
+      spec 03 section 3.3
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-PANEL-LINK
+    name: Host-panel link
+    protocol: UART at 250 000 baud with two ready lines, length and type header, spec 06 sections 3 and 4
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-PANEL-ISP
+    name: Panel programming client
+    protocol: NXP UART ISP commands to the panel MCU's ROM bootloader at 57 600 baud, spec 06 section 2.4
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-USB-DEVICE
+    name: USB device function
+    protocol: USB 2.0 chapter 9 control requests, UAC2 clock source and HID requests with the descriptors of spec 08
+      sections 1 to 4
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-USB-MSC
+    name: USB mass-storage drive
+    protocol: USB Mass Storage Class Bulk-Only Transport (CBW, CSW) with SCSI block commands
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-EMMC
+    name: eMMC layout
+    protocol: 512-byte sectors in the map of spec 09 sections 2 and 3 (16 firmware partitions with header sectors,
+      slot volumes, the USB drive window) under the BSP write policy
+    owner: FU-SDK-BSP
+  - id: IF-SDK-BSP-MIDI
+    name: MIDI DIN port
+    protocol: MIDI bytes on UART1 at 31 250 baud 8N1, spec 10 section 2.1
+    owner: FU-SDK-BSP
+  dataObjects:
+  - id: DO-SDK-BSP-OHL-FRAME
+    name: OHL frame (256 words, header, payload, CRC-32) and the message stream it carries
+  - id: DO-SDK-BSP-BOOT-STREAM
+    name: DSP boot stream (kernel, blocks and final block)
+  - id: DO-SDK-BSP-PANEL-MESSAGE
+    name: Panel link message (READY, input event, LED command)
+  - id: DO-SDK-BSP-PANEL-IMAGE
+    name: Panel firmware image (spec 06 section 2.1 header and flash bytes)
+  - id: DO-SDK-BSP-USB-CONTROL
+    name: USB control transfer (SETUP packet and descriptor or status data)
+  - id: DO-SDK-BSP-MSC-BLOCK
+    name: Mass-storage command, status and 512-byte blocks
+  - id: DO-SDK-BSP-PARTITION
+    name: Firmware partition (header sector and image data area)
+  - id: DO-SDK-BSP-MIDI-MESSAGE
+    name: MIDI message bytes

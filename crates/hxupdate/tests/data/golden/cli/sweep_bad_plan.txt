@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: --plan full|logcut [--service-under-test PKG], or --plan vendor-representative|logcut --vendor-host PKG
+--- file runs.txt
+(none)

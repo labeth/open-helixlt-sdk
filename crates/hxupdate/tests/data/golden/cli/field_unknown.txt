@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: not a vendor host image of the known-sites file: no field evidence possible
+--- file f.txt
+(none)

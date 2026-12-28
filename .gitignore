@@ -1,0 +1,14 @@
+/target
+target/
+*.hxf
+*.bin
+/private/
+/model-trace.tmp/
+.engmod/
+# register code, made by scripts/registers.sh
+/crates/lpc43xx-pac/src/m4/
+/crates/lpc43xx-pac/src/m0/
+/crates/lpc43xx-pac/device-*.x
+/crates/lpc40xx-pac/src/lpc407x/
+/crates/lpc40xx-pac/src/lpc178x/
+/crates/lpc40xx-pac/device-*.x

@@ -1,0 +1,41 @@
+schemaVersion: 3
+# Interfaces and data objects of the LPC4350 and panel MCU HALs below the crate-level driver APIs (IF-SDK-HAL,
+# IF-SDK-HAL-LPC40XX): the protocols a driver speaks with another core or device. Flows are in behavior-hal.yml.
+architecture:
+  interfaces:
+  - id: IF-SDK-HAL-MAILBOX
+    name: M4-M0 mailbox
+    protocol: Two single-producer rings in the top 4 KiB of AHB SRAM ({u16 type, u16 len, payload}), published by
+      one index store after a DMB, signalled with SEV (ADR-SDK-MAILBOX, spec 02 section 6)
+    owner: FU-SDK-LPC43XX-HAL
+  - id: IF-SDK-HAL-EMMC
+    name: eMMC device commands
+    protocol: JEDEC eMMC commands and 512-byte blocks over the SD/MMC controller (UM10503 chapter 21), bring-up per
+      spec 09 section 1
+    owner: FU-SDK-LPC43XX-HAL
+  - id: IF-SDK-HAL-USB0
+    name: USB0 device controller
+    protocol: USB 2.0 device bus through the USB0 controller's queue heads and transfer descriptors (UM10503 chapter
+      24), polled
+    owner: FU-SDK-LPC43XX-HAL
+  - id: IF-SDK-HAL-TOUCH
+    name: Touch controller registers
+    protocol: AT42QT2120-compatible register reads and writes over I2C0 (spec 06 section 5.2)
+    owner: FU-SDK-LPC40XX-HAL
+  - id: IF-SDK-HAL-PANEL-UI
+    name: Panel input and LED logic
+    protocol: Rust (pure logic over sampled pin levels and LED commands, spec 06 sections 4.2, 4.3, 5.3 and 6)
+    owner: FU-SDK-LPC40XX-HAL
+  dataObjects:
+  - id: DO-SDK-HAL-MAILBOX-MESSAGE
+    name: Mailbox message (type, length, payload up to 1024 bytes)
+  - id: DO-SDK-HAL-EMMC-BLOCK
+    name: eMMC block (512 bytes) and its command
+  - id: DO-SDK-HAL-USB-TRANSFER
+    name: USB transfer (SETUP packet, or a buffer described by a transfer descriptor)
+  - id: DO-SDK-HAL-TOUCH-KEYS
+    name: Touch key status (12 bits)
+  - id: DO-SDK-HAL-SWITCH-EVENT
+    name: Switch event (pressed, released, released without hold, held) or encoder count
+  - id: DO-SDK-HAL-LED-COMMAND
+    name: LED command (index, mode, period, colour) and PWM slot duties

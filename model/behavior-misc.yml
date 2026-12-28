@@ -1,0 +1,710 @@
+schemaVersion: 3
+behavior:
+  relationships:
+  - type: implements
+    from: FU-SDK-HXPKG
+    to: IF-SDK-HXPKG-CLI
+  - type: implements
+    from: FU-SDK-HXPKG
+    to: IF-SDK-PKG-MANIFEST
+  - type: implements
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-TPL-CONSOLE
+  - type: implements
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-TPL-DSP-MESSAGES
+  - type: implements
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-TPL-PROBE-USB
+  - type: interacts_with
+    from: ACT-FW-DEVELOPER
+    to: IF-SDK-HXPKG-CLI
+  - type: depends_on
+    from: FU-SDK-XTASK
+    to: IF-SDK-TPL-PROBE-USB
+    description: reads the probe's report over USB/IP in the simulator scenario
+  - type: depends_on
+    from: FU-SDK-XTASK
+    to: IF-SDK-TPL-CONSOLE
+    description: runs the host template in the simulator and takes its failure count as the exit code
+  events:
+  # hxpkg: one package from reading to accepted or refused
+  - id: EVT-PKG-DEVICE-TARGET
+    name: Package checked for a unit
+    description: The check is asked for a real unit (hxpkg lint --device, hxupdate's write path), not the simulator.
+    requirements: [REQ-SDK-042]
+  - id: EVT-PKG-PARSE-OK
+    name: Package parsed
+    description: The container, the zlib stream and the archive of the file parse (spec 01).
+    requirements: [REQ-SDK-040, REQ-SDK-042]
+  - id: EVT-PKG-PARSE-FAIL
+    name: Package does not parse
+    description: The file is not a package of spec 01 (container, stream or archive), so it is refused with the error.
+    requirements: [REQ-SDK-042]
+  - id: EVT-PKG-CHECK-FAILS
+    name: A package check fails
+    description: A structure, kind, size, host-image, twin, panel-image, panel-version, record 3 or word-count rule
+      reports an error.
+    requirements: [REQ-SDK-042]
+  - id: EVT-PKG-PLACEHOLDER-FOUND
+    name: Placeholder record found
+    description: A record holds an all-zero image of at most 64 bytes (lint::placeholder).
+    requirements: [REQ-SDK-042]
+  - id: EVT-PKG-HOST-RECORDS-REPLACED
+    name: Host records replaced
+    description: Record 0 or 1 differs from the baseline's, so the package replaces the host firmware and with it update
+      mode.
+    requirements: [REQ-SDK-400]
+  - id: EVT-PKG-LINT-DONE
+    name: Package lint finished
+    description: Every lint rule has run over the package and the report is complete.
+    requirements: [REQ-SDK-042]
+  # xtask
+  - id: EVT-XT-ONLY-SELECTED
+    name: Partial build selected
+    description: The command line names --only, --dsp-ldr or a command that builds one template (link-test, probe).
+    requirements: [REQ-SDK-031]
+  - id: EVT-XT-STEP-OK
+    name: Build step succeeded
+    description: A template build (DSP, panel, host, in this order) or the package step returned its images.
+    requirements: [REQ-SDK-031]
+  - id: EVT-XT-STEP-FAIL
+    name: Build step failed
+    description: A template build or the package step returned an error, reported on stderr.
+    requirements: [REQ-SDK-031]
+  - id: EVT-XT-STEPS-DONE
+    name: Template steps done
+    description: All three template steps have run (each either built or failed or was left out).
+    requirements: [REQ-SDK-031]
+  - id: EVT-XT-COMMAND-OK
+    name: Command succeeded
+    description: The command after the build (build, run, link-test, panel-test, wwdt-test, probe) returned success.
+    requirements: [REQ-SDK-031]
+  - id: EVT-XT-COMMAND-FAIL
+    name: Command failed
+    description: The command after the build returned an error, for example a failed simulator scenario.
+    requirements: [REQ-SDK-031]
+  # host template
+  - id: EVT-TPL-HOST-BOARD-TAKEN
+    name: Board taken by the host template
+    description: Board::take has put the board into its start state (DSP resets held, I2S muted, EXT AMP open, display
+      off, panel in reset).
+    requirements: [REQ-SDK-021, REQ-SDK-300]
+  - id: EVT-TPL-HOST-STEP-OK
+    name: Host template step passed
+    description: A bring-up step returned Ok and was reported as ok.
+    requirements: [REQ-SDK-300]
+  - id: EVT-TPL-HOST-STEP-SKIPPED
+    name: Host template step skipped
+    description: A bring-up step could not run (for example no M0 image built in) and was reported as skipped.
+    requirements: [REQ-SDK-300]
+  - id: EVT-TPL-HOST-STEP-FAILED
+    name: Host template step failed
+    description: A bring-up step returned an error and was reported as FAIL with its reason.
+    requirements: [REQ-SDK-300]
+  - id: EVT-TPL-HOST-REPORT
+    name: Host template run ends
+    description: After the last step the template prints done failures=N and exits with N (semihosting).
+    requirements: [REQ-SDK-300]
+  # panel template
+  - id: EVT-TPL-PANEL-STARTED
+    name: Panel template started
+    description: Clocks, pins, UART0, PWM1, the touch controller and the SysTick are set up and the main loop begins.
+    requirements: [REQ-SDK-301]
+  - id: EVT-TPL-PANEL-HOST-GRANT
+    name: Host ready line grants a message
+    description: The host's ready line allows the panel to send one message (spec 06 section 3.2).
+    requirements: [REQ-SDK-301]
+  - id: EVT-TPL-PANEL-INPUT
+    name: Input event detected
+    description: The 10 ms scan finds a switch, touch sensor or encoder event (spec 06 section 4.2).
+    requirements: [REQ-SDK-301]
+  - id: EVT-TPL-PANEL-LED-COMMAND
+    name: LED command received
+    description: A complete LED command frame from the host is decoded and applied (spec 06 section 4.3).
+    requirements: [REQ-SDK-302]
+  machines:
+  - id: SM-SDK-PKG-CHECK
+    name: Package check
+    description: One package in hxpkg (and in hxupdate, which uses the same lint) from reading the file to accepted
+      or refused. errors counts the findings of severity error; forDevice is the target given with the check
+      (a real unit instead of the simulator), which turns placeholders and replaced host records into errors.
+    owner: FU-SDK-HXPKG
+    initial: STATE-PKG-READ
+    variables:
+    - {name: forDevice, type: Boolean, initial: false}
+    - {name: errors, type: Integer, initial: 0}
+    - {name: placeholder, type: Boolean, initial: false}
+    - {name: hostReplaced, type: Boolean, initial: false}
+    - {name: refused, type: Boolean, initial: false}
+    states:
+    - id: STATE-PKG-READ
+      name: Package read
+      description: The bytes of the file are read; the target of the check is known.
+      requirements: [REQ-SDK-042]
+    - id: STATE-PKG-PARSED
+      name: Package parsed
+      description: The package parsed and the lint rules run over it.
+      requirements: [REQ-SDK-040, REQ-SDK-042]
+    - id: STATE-PKG-ACCEPTED
+      name: Package accepted
+      description: No finding of severity error; the package may be used for the target.
+      final: true
+      requirements: [REQ-SDK-042]
+    - id: STATE-PKG-REFUSED
+      name: Package refused
+      description: Parsing failed or a finding has severity error; the findings name the record and the rule and the
+        package is not used (exit 1 or 2).
+      final: true
+      requirements: [REQ-SDK-042]
+    transitions:
+    - id: TR-PKG-TARGET-DEVICE
+      from: STATE-PKG-READ
+      to: STATE-PKG-READ
+      on: EVT-PKG-DEVICE-TARGET
+      guard: not forDevice
+      effect: forDevice := true
+      description: The check is for a real unit (Context::for_device).
+      requirements: [REQ-SDK-042]
+    - id: TR-PKG-PARSE-OK
+      from: STATE-PKG-READ
+      to: STATE-PKG-PARSED
+      on: EVT-PKG-PARSE-OK
+      description: Package::parse succeeds.
+      requirements: [REQ-SDK-040]
+    - id: TR-PKG-PARSE-FAIL
+      from: STATE-PKG-READ
+      to: STATE-PKG-REFUSED
+      on: EVT-PKG-PARSE-FAIL
+      effect: refused := true; errors := errors + 1
+      description: Package::parse returns a format error, which is reported with the file name.
+      requirements: [REQ-SDK-042]
+    - id: TR-PKG-CHECK-FAILS
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-PARSED
+      on: EVT-PKG-CHECK-FAILS
+      effect: errors := errors + 1
+      description: A rule adds a finding of severity error.
+      requirements: [REQ-SDK-042]
+    - id: TR-PKG-PLACEHOLDER-UNIT
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-PARSED
+      on: EVT-PKG-PLACEHOLDER-FOUND
+      guard: forDevice
+      effect: placeholder := true; errors := errors + 1
+      description: For a unit a placeholder record is an error (it would replace real content).
+      requirements: [REQ-SDK-042]
+    - id: TR-PKG-PLACEHOLDER-SIM
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-PARSED
+      on: EVT-PKG-PLACEHOLDER-FOUND
+      guard: not forDevice
+      effect: placeholder := true
+      description: For the simulator a placeholder record is information only.
+      requirements: [REQ-SDK-042]
+    - id: TR-PKG-HOST-RECORDS-UNIT
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-PARSED
+      on: EVT-PKG-HOST-RECORDS-REPLACED
+      guard: forDevice
+      effect: hostReplaced := true; errors := errors + 1
+      description: For a unit, replaced host records are an error unless hxupdate's gate allows them (evidence and the
+        owner's decision; hxpkg itself never does).
+      requirements: [REQ-SDK-400, REQ-SDK-042]
+    - id: TR-PKG-HOST-RECORDS-SIM
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-PARSED
+      on: EVT-PKG-HOST-RECORDS-REPLACED
+      guard: not forDevice
+      effect: hostReplaced := true
+      description: For the simulator, replaced host records are a warning (undeclared image) or information.
+      requirements: [REQ-SDK-400]
+    - id: TR-PKG-ACCEPT
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-ACCEPTED
+      on: EVT-PKG-LINT-DONE
+      guard: errors == 0
+      description: The report has no error.
+      requirements: [REQ-SDK-042]
+    - id: TR-PKG-REFUSE
+      from: STATE-PKG-PARSED
+      to: STATE-PKG-REFUSED
+      on: EVT-PKG-LINT-DONE
+      guard: errors > 0
+      effect: refused := true
+      description: The report has an error; the findings are printed and the package is refused.
+      requirements: [REQ-SDK-042]
+    invariants:
+    - id: INV-PKG-ACCEPTED-CLEAN
+      requirements: [REQ-SDK-042]
+      expr: in_state(STATE-PKG-ACCEPTED) implies (errors == 0 and not refused)
+      description: An accepted package has no finding of severity error.
+    - id: INV-PKG-REFUSED-REPORTED
+      requirements: [REQ-SDK-042]
+      expr: in_state(STATE-PKG-REFUSED) implies (refused and errors > 0)
+      description: A refused package has at least one reported error.
+    - id: INV-PKG-UNIT-NO-PLACEHOLDER
+      requirements: [REQ-SDK-042]
+      expr: (in_state(STATE-PKG-ACCEPTED) and forDevice) implies not placeholder
+      description: A package accepted for a unit has no placeholder record.
+    - id: INV-PKG-UNIT-KEEPS-HOST
+      requirements: [REQ-SDK-400, REQ-SDK-042]
+      expr: (in_state(STATE-PKG-ACCEPTED) and forDevice) implies not hostReplaced
+      description: A package accepted by hxpkg for a unit keeps the unit's host records, and with them its update mode.
+  - id: SM-SDK-XT-BUILD
+    name: xtask build and command
+    description: One cargo xtask run. The template steps run in the order DSP, panel, host, each even after an earlier
+      failure; the development package is built only from a full, successful build; the command runs after the
+      build, and the exit code is 1 if a step or the command failed. step counts the template steps done.
+    owner: FU-SDK-XTASK
+    initial: STATE-XT-BUILDING
+    variables:
+    - {name: step, type: Integer, initial: 0}
+    - {name: only, type: Boolean, initial: false}
+    - {name: failed, type: Boolean, initial: false}
+    - {name: packaged, type: Boolean, initial: false}
+    - {name: cmdFailed, type: Boolean, initial: false}
+    states:
+    - id: STATE-XT-BUILDING
+      name: Building templates
+      description: The template steps run (build_images).
+      requirements: [REQ-SDK-031]
+    - id: STATE-XT-PACKAGING
+      name: Packaging
+      description: The development package dev.hxf is built from the images of this build (package::build).
+      requirements: [REQ-SDK-031]
+    - id: STATE-XT-COMMAND
+      name: Running the command
+      description: The command after the build runs, for run the images in the simulator (run_command).
+      requirements: [REQ-SDK-031]
+    - id: STATE-XT-DONE
+      name: Succeeded
+      description: Every step and the command succeeded; exit 0.
+      final: true
+      requirements: [REQ-SDK-031]
+    - id: STATE-XT-FAILED
+      name: Failed
+      description: A step or the command failed; exit 1.
+      final: true
+      requirements: [REQ-SDK-031]
+    transitions:
+    - id: TR-XT-ONLY
+      from: STATE-XT-BUILDING
+      to: STATE-XT-BUILDING
+      on: EVT-XT-ONLY-SELECTED
+      guard: step == 0 and not only
+      effect: only := true
+      description: The options select a partial build (Opts::parse, Opts::skips).
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-STEP-OK
+      from: STATE-XT-BUILDING
+      to: STATE-XT-BUILDING
+      on: EVT-XT-STEP-OK
+      guard: step < 3
+      effect: step := step + 1
+      description: The next template step built its images (or was left out by --only).
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-STEP-FAIL
+      from: STATE-XT-BUILDING
+      to: STATE-XT-BUILDING
+      on: EVT-XT-STEP-FAIL
+      guard: step < 3
+      effect: step := step + 1; failed := true
+      description: The next template step failed; it is reported and the remaining steps still run.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-PACKAGE
+      from: STATE-XT-BUILDING
+      to: STATE-XT-PACKAGING
+      on: EVT-XT-STEPS-DONE
+      guard: step == 3 and not failed and not only
+      description: A full build without failure goes on to the package.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-SKIP-PACKAGE
+      from: STATE-XT-BUILDING
+      to: STATE-XT-COMMAND
+      on: EVT-XT-STEPS-DONE
+      guard: step == 3 and (failed or only)
+      description: A partial or failed build makes no package.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-PACKAGE-OK
+      from: STATE-XT-PACKAGING
+      to: STATE-XT-COMMAND
+      on: EVT-XT-STEP-OK
+      effect: packaged := true
+      description: dev.hxf is written.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-PACKAGE-FAIL
+      from: STATE-XT-PACKAGING
+      to: STATE-XT-COMMAND
+      on: EVT-XT-STEP-FAIL
+      effect: failed := true
+      description: The package step failed and is reported.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-COMMAND-OK
+      from: STATE-XT-COMMAND
+      to: STATE-XT-DONE
+      on: EVT-XT-COMMAND-OK
+      guard: not failed
+      description: The command succeeded after a successful build.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-COMMAND-OK-AFTER-FAILURE
+      from: STATE-XT-COMMAND
+      to: STATE-XT-FAILED
+      on: EVT-XT-COMMAND-OK
+      guard: failed
+      description: The command succeeded, but a build step had failed; exit 1.
+      requirements: [REQ-SDK-031]
+    - id: TR-XT-COMMAND-FAIL
+      from: STATE-XT-COMMAND
+      to: STATE-XT-FAILED
+      on: EVT-XT-COMMAND-FAIL
+      effect: cmdFailed := true
+      description: The command failed and is reported; exit 1.
+      requirements: [REQ-SDK-031]
+    invariants:
+    - id: INV-XT-PACKAGE-FROM-FULL-BUILD
+      requirements: [REQ-SDK-031]
+      expr: packaged implies (step == 3 and not only and not failed)
+      description: The development package is only made from a full build of all images without a failed step.
+    - id: INV-XT-SUCCESS-CLEAN
+      requirements: [REQ-SDK-031]
+      expr: in_state(STATE-XT-DONE) implies (not failed and not cmdFailed)
+      description: The run exits 0 only when every step and the command succeeded.
+    - id: INV-XT-FULL-SUCCESS-PACKAGED
+      requirements: [REQ-SDK-031]
+      expr: (in_state(STATE-XT-DONE) and not only) implies packaged
+      description: A successful full build always leaves the package for the command (run takes it to the simulator).
+  - id: SM-SDK-TPL-HOST
+    name: Host template run
+    description: The Cortex-M4 side of the host template (default build). step counts the bring-up steps reported
+      (start levels, LCD test pattern, M0 mailbox, panel LED blink, DSP link, USB), failures those reported as FAIL.
+      The link-test and wwdt-test builds run one step only and are not modelled here.
+    owner: FU-SDK-TEMPLATES
+    initial: STATE-TPL-HOST-RESET
+    variables:
+    - {name: safe, type: Boolean, initial: false}
+    - {name: step, type: Integer, initial: 0}
+    - {name: failures, type: Integer, initial: 0}
+    states:
+    - id: STATE-TPL-HOST-RESET
+      name: Out of reset
+      description: The M4 runs from reset; the board is not yet taken.
+      requirements: [REQ-SDK-021]
+    - id: STATE-TPL-HOST-STEPS
+      name: Running the bring-up steps
+      description: The board is in its start state and the steps run one after the other, each reported.
+      requirements: [REQ-SDK-300]
+    - id: STATE-TPL-HOST-DONE
+      name: Run reported
+      description: done failures=N is printed and the run ends (semihosting exit N in the simulator).
+      final: true
+      requirements: [REQ-SDK-300]
+    transitions:
+    - id: TR-TPL-HOST-SAFE
+      from: STATE-TPL-HOST-RESET
+      to: STATE-TPL-HOST-STEPS
+      on: EVT-TPL-HOST-BOARD-TAKEN
+      effect: safe := true; step := 1
+      description: Board::take puts the board into its start state; the first step (start levels) is reported ok.
+      requirements: [REQ-SDK-021, REQ-SDK-300]
+    - id: TR-TPL-HOST-STEP-OK
+      from: STATE-TPL-HOST-STEPS
+      to: STATE-TPL-HOST-STEPS
+      on: EVT-TPL-HOST-STEP-OK
+      guard: step < 6
+      effect: step := step + 1
+      description: The next step is reported ok.
+      requirements: [REQ-SDK-300]
+    - id: TR-TPL-HOST-STEP-SKIPPED
+      from: STATE-TPL-HOST-STEPS
+      to: STATE-TPL-HOST-STEPS
+      on: EVT-TPL-HOST-STEP-SKIPPED
+      guard: step < 6
+      effect: step := step + 1
+      description: The next step is reported skipped; a skip is no failure.
+      requirements: [REQ-SDK-300]
+    - id: TR-TPL-HOST-STEP-FAILED
+      from: STATE-TPL-HOST-STEPS
+      to: STATE-TPL-HOST-STEPS
+      on: EVT-TPL-HOST-STEP-FAILED
+      guard: step < 6
+      effect: step := step + 1; failures := failures + 1
+      description: The next step is reported FAIL with its reason and counted.
+      requirements: [REQ-SDK-300]
+    - id: TR-TPL-HOST-REPORT
+      from: STATE-TPL-HOST-STEPS
+      to: STATE-TPL-HOST-DONE
+      on: EVT-TPL-HOST-REPORT
+      guard: step == 6
+      description: After the sixth step the failure count is printed and the run exits with it.
+      requirements: [REQ-SDK-300]
+    invariants:
+    - id: INV-TPL-HOST-SAFE-FIRST
+      requirements: [REQ-SDK-021, REQ-SDK-300]
+      expr: step > 0 implies safe
+      description: No bring-up step runs before the board is in its start state.
+    - id: INV-TPL-HOST-FAILURES-COUNTED
+      requirements: [REQ-SDK-300]
+      expr: failures >= 0 and failures < step + 1 and step <= 6
+      description: The failure count never exceeds the number of steps reported, and there are six steps.
+    - id: INV-TPL-HOST-DONE-ALL-STEPS
+      requirements: [REQ-SDK-300]
+      expr: in_state(STATE-TPL-HOST-DONE) implies step == 6
+      description: The run reports its failure count only after every step was reported.
+  - id: SM-SDK-TPL-PANEL
+    name: Panel template link
+    description: The panel template's side of the panel link (spec 06 sections 3 and 4). queued counts the input
+      events in the 64-entry queue, eventsSent the input events sent, dropped those lost to a full queue.
+    owner: FU-SDK-TEMPLATES
+    initial: STATE-TPL-PANEL-INIT
+    variables:
+    - {name: readySent, type: Boolean, initial: false}
+    - {name: queued, type: Integer, initial: 0}
+    - {name: eventsSent, type: Integer, initial: 0}
+    - {name: dropped, type: Integer, initial: 0}
+    - {name: ledCommands, type: Integer, initial: 0}
+    states:
+    - id: STATE-TPL-PANEL-INIT
+      name: Starting
+      description: Clocks, pins and peripherals are set up; the panel ready line is high.
+      requirements: [REQ-SDK-301]
+    - id: STATE-TPL-PANEL-READY-PENDING
+      name: READY pending
+      description: READY with PANEL_FW_VERSION is the pending message; input events queue behind it.
+      requirements: [REQ-SDK-301]
+    - id: STATE-TPL-PANEL-RUNNING
+      name: Running
+      description: READY was sent; queued input events are sent one at a time as the host grants them.
+      requirements: [REQ-SDK-301]
+    transitions:
+    - id: TR-TPL-PANEL-START
+      from: STATE-TPL-PANEL-INIT
+      to: STATE-TPL-PANEL-READY-PENDING
+      on: EVT-TPL-PANEL-STARTED
+      description: Panel::run grants the host one message and makes READY the pending message.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-QUEUE-PENDING
+      from: STATE-TPL-PANEL-READY-PENDING
+      to: STATE-TPL-PANEL-READY-PENDING
+      on: EVT-TPL-PANEL-INPUT
+      guard: queued < 64
+      effect: queued := queued + 1
+      description: An input event before READY is sent waits in the queue.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-DROP-PENDING
+      from: STATE-TPL-PANEL-READY-PENDING
+      to: STATE-TPL-PANEL-READY-PENDING
+      on: EVT-TPL-PANEL-INPUT
+      guard: queued >= 64
+      effect: dropped := dropped + 1
+      description: With the queue full the event is counted as dropped.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-LED-PENDING
+      from: STATE-TPL-PANEL-READY-PENDING
+      to: STATE-TPL-PANEL-READY-PENDING
+      on: EVT-TPL-PANEL-LED-COMMAND
+      effect: ledCommands := ledCommands + 1
+      description: An LED command received before READY is sent is applied.
+      requirements: [REQ-SDK-302]
+    - id: TR-TPL-PANEL-SEND-READY
+      from: STATE-TPL-PANEL-READY-PENDING
+      to: STATE-TPL-PANEL-RUNNING
+      on: EVT-TPL-PANEL-HOST-GRANT
+      effect: readySent := true
+      description: The host grants a message and READY is sent first.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-QUEUE
+      from: STATE-TPL-PANEL-RUNNING
+      to: STATE-TPL-PANEL-RUNNING
+      on: EVT-TPL-PANEL-INPUT
+      guard: queued < 64
+      effect: queued := queued + 1
+      description: An input event is queued in the order of occurrence.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-DROP
+      from: STATE-TPL-PANEL-RUNNING
+      to: STATE-TPL-PANEL-RUNNING
+      on: EVT-TPL-PANEL-INPUT
+      guard: queued >= 64
+      effect: dropped := dropped + 1
+      description: With the queue full the event is counted as dropped.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-SEND-EVENT
+      from: STATE-TPL-PANEL-RUNNING
+      to: STATE-TPL-PANEL-RUNNING
+      on: EVT-TPL-PANEL-HOST-GRANT
+      guard: queued > 0
+      effect: queued := queued - 1; eventsSent := eventsSent + 1
+      description: The host grants a message and the oldest queued input event is sent.
+      requirements: [REQ-SDK-301]
+    - id: TR-TPL-PANEL-LED
+      from: STATE-TPL-PANEL-RUNNING
+      to: STATE-TPL-PANEL-RUNNING
+      on: EVT-TPL-PANEL-LED-COMMAND
+      effect: ledCommands := ledCommands + 1
+      description: An LED command from the host is applied.
+      requirements: [REQ-SDK-302]
+    invariants:
+    - id: INV-TPL-PANEL-READY-FIRST
+      requirements: [REQ-SDK-301]
+      expr: eventsSent > 0 implies readySent
+      description: No input event is sent before READY.
+    - id: INV-TPL-PANEL-RUNNING-AFTER-READY
+      requirements: [REQ-SDK-301]
+      expr: in_state(STATE-TPL-PANEL-RUNNING) implies readySent
+      description: The panel sends input events only after READY was sent.
+    - id: INV-TPL-PANEL-QUEUE-BOUNDED
+      requirements: [REQ-SDK-301]
+      expr: queued >= 0 and queued <= 64
+      description: The event queue never holds more than its 64 entries; further events are counted as dropped.
+  flows:
+  - id: FLOW-SDK-PKG-INSPECT
+    title: Inspect a package
+    kind: data
+    direction: internal
+    frequency: on-demand
+    sourceRef: ACT-FW-DEVELOPER
+    destinationRef: FU-SDK-HXPKG
+    description: The developer runs hxpkg info on a package and gets its listing.
+    entry:
+    - request-info
+    exits:
+    - request-info
+    steps:
+    - id: request-info
+      kind: integration_call
+      ref: FU-SDK-HXPKG
+      sourceRef: ACT-FW-DEVELOPER
+      destinationRef: FU-SDK-HXPKG
+      interfaceRef: IF-SDK-HXPKG-CLI
+      action: hxpkg info reads the package and prints its listing.
+      dataIn:
+      - DO-SDK-PACKAGE
+      dataOut:
+      - DO-SDK-PKG-LISTING
+  - id: FLOW-SDK-PKG-CHECK
+    title: Check a package
+    kind: control
+    direction: internal
+    frequency: on-demand
+    sourceRef: ACT-FW-DEVELOPER
+    destinationRef: FU-SDK-HXPKG
+    description: The developer runs hxpkg verify or lint; the findings name the record and the rule, and the exit code
+      refuses a package with an error (SM-SDK-PKG-CHECK).
+    entry:
+    - request-check
+    exits:
+    - request-check
+    steps:
+    - id: request-check
+      kind: integration_call
+      ref: FU-SDK-HXPKG
+      sourceRef: ACT-FW-DEVELOPER
+      destinationRef: FU-SDK-HXPKG
+      interfaceRef: IF-SDK-HXPKG-CLI
+      action: hxpkg verify or lint parses the package, runs the checks and prints the findings.
+      dataIn:
+      - DO-SDK-PACKAGE
+      dataOut:
+      - DO-SDK-PKG-FINDINGS
+  - id: FLOW-SDK-PKG-REBUILD
+    title: Extract and rebuild a package
+    kind: data
+    direction: internal
+    frequency: on-demand
+    sourceRef: ACT-FW-DEVELOPER
+    destinationRef: FU-SDK-HXPKG
+    description: hxpkg extract writes a package's records and a manifest into a directory; hxpkg build makes a package
+      from such a manifest, byte-identical when the records and the compressed stream are reused.
+    entry:
+    - extract
+    exits:
+    - build
+    steps:
+    - id: extract
+      kind: system_action
+      ref: FU-SDK-HXPKG
+      interfaceRef: IF-SDK-PKG-MANIFEST
+      action: Write every record image and manifest.toml.
+      dataIn:
+      - DO-SDK-PACKAGE
+      dataOut:
+      - DO-SDK-PKG-MANIFEST
+      next:
+      - build
+    - id: build
+      kind: system_action
+      ref: FU-SDK-HXPKG
+      interfaceRef: IF-SDK-PKG-MANIFEST
+      action: Read the manifest and its images, check the record order and the host records, and write the package.
+      dataIn:
+      - DO-SDK-PKG-MANIFEST
+      dataOut:
+      - DO-SDK-PACKAGE
+  - id: FLOW-SDK-TPL-HOST-BRINGUP
+    title: Host template bring-up
+    kind: control
+    direction: internal
+    frequency: on-demand
+    sourceRef: FU-SDK-TEMPLATES
+    destinationRef: FU-SDK-XTASK
+    description: The host template runs its bring-up steps, exchanges hello and echo with both DSP templates over the
+      link and reports each step on the console; in the simulator the run exits with the failure count, which xtask
+      returns.
+    entry:
+    - dsp-echo
+    exits:
+    - report
+    steps:
+    - id: dsp-echo
+      kind: integration_call
+      ref: FU-SDK-TEMPLATES
+      sourceRef: FU-SDK-TEMPLATES
+      destinationRef: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-TPL-DSP-MESSAGES
+      action: Send the echo request on both links and wait for each DSP's hello and echo reply.
+      dataIn:
+      - DO-SDK-TPL-ECHO
+      dataOut:
+      - DO-SDK-TPL-ECHO
+      next:
+      - report
+    - id: report
+      kind: system_action
+      ref: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-TPL-CONSOLE
+      action: Print each step's result and done failures=N, and exit with N.
+      dataOut:
+      - DO-SDK-TPL-STEP-REPORT
+  - id: FLOW-SDK-TPL-PROBE-REPORT
+    title: Bring-up probe report
+    kind: data
+    direction: outbound
+    frequency: on-demand
+    sourceRef: FU-SDK-TEMPLATES
+    destinationRef: ACT-FW-DEVELOPER
+    description: The probe surveys the board read-only and sends the same report on the console and over USB bulk IN
+      0x81; in the simulator scenario xtask reads both and compares them.
+    entry:
+    - survey
+    exits:
+    - read-usb
+    steps:
+    - id: survey
+      kind: system_action
+      ref: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-TPL-CONSOLE
+      action: Survey loader state, clocks, SDRAM, switches, ADC0 and the DSPs and print the report.
+      dataOut:
+      - DO-SDK-TPL-PROBE-REPORT
+      next:
+      - read-usb
+    - id: read-usb
+      kind: integration_call
+      ref: FU-SDK-TEMPLATES
+      sourceRef: FU-SDK-TEMPLATES
+      destinationRef: FU-SDK-XTASK
+      interfaceRef: IF-SDK-TPL-PROBE-USB
+      action: Serve the report on bulk IN 0x81 until a short packet.
+      dataOut:
+      - DO-SDK-TPL-PROBE-REPORT

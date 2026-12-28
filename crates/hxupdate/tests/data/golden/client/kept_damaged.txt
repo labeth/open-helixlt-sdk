@@ -1,0 +1,68 @@
+result: Err(Safety("the package does not write every partition, and the unit does not hold the others as the baseline does: partition 8 is not valid (status 4). Use the full vendor package for the recovery. Nothing was written; the unit may show that the update failed: power-cycle it"))
+--- log
+target Model, access ReadWrite, open stream 0x1001 -> 0x03ef
+reply timeout 60 s, 6.300000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+package: sha256=3c380c1c7f236aaa5a1d46704c1457bb0935c41518e34c93cbd0b433b8abe1ca
+> cmd 1 Hello [4 bytes] aa000001
+< Hello(67372033) [01040404]
+> cmd 3 Info [4 bytes] aa000003
+< Info([16, 3, 1, 0, 2, 0, 3, 1, 0]) [100000000300000001000000000000000200000000000000…(+12)]
+> cmd 2 Begin [4 bytes] aa000002
+< Begin(0) [00000000]
+inspect: full
+> cmd 4 PartitionInfo { index: 0 } [8 bytes] aa00000400000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 2, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800302000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 1 } [8 bytes] aa00000401000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 3, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800303000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 2 } [8 bytes] aa00000402000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 3 } [8 bytes] aa00000403000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 4 } [8 bytes] aa00000404000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 5 } [8 bytes] aa00000405000000
+  reply timeout 102.3676416 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 6 } [8 bytes] aa00000406000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 7 } [8 bytes] aa00000407000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 8 } [8 bytes] aa00000408000000
+< PartitionInfo(PartitionInfo { status: 4, version: 0, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [040000000000000006000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 9 } [8 bytes] aa00000409000000
+  reply timeout 79.2723456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 10 } [8 bytes] aa0000040a000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 11 } [8 bytes] aa0000040b000000
+  reply timeout 1694.4463872 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 12 } [8 bytes] aa0000040c000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 13 } [8 bytes] aa0000040d000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 14 } [8 bytes] aa0000040e000000
+  reply timeout 1694.4463872 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 15 } [8 bytes] aa0000040f000000
+  reply timeout 3641.573376 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+partition 0 is not written: valid at version 0x03800000, as the baseline
+partition 1 is not written: valid at version 0x03800000, as the baseline
+partition 3 is not written: valid at version 0x03800000, as the baseline
+partition 9 is not written: valid at version 0x03800000, as the baseline
+not checked: partitions [0, 1, 3, 8, 9] are not written. The unit reports only whether each is valid and its version (both checked before the first write); it cannot be checked that their contents equal the baseline's
+not checked: partition 3 (panel firmware) is not written. The version of the stored panel record is checked, but the unit does not report the version its panel runs: it cannot be checked against the baseline's (0x00000007)
+refused after cmd 2, nothing written: the package does not write every partition, and the unit does not hold the others as the baseline does: partition 8 is not valid (status 4). Use the full vendor package for the recovery
+close: closed by both sides
+pipe: repeats=0 trailing=0 foreign=0
+--- wire
+45 lines, sha256 d2a93ef3d7158621e5041f287f0d5daee726a8f949b87573afdbc7d731fff61f
+--- unit
+handled [1, 3, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+violations []
+errors []
+boot UpdateMode { host: 0, invalid: [8] }

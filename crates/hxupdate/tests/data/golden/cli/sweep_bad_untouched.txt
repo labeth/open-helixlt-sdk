@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: results line 1: untouched=x
+--- file runs.txt
+(none)

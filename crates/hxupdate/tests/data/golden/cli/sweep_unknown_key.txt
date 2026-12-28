@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: results line 1: unknown key foo
+--- file runs.txt
+(none)

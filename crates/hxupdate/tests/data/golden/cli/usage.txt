@@ -1,0 +1,118 @@
+exit Some(2)
+--- stdout
+--- stderr
+error: the following required arguments were not provided:
+  <PACKAGE>
+
+Usage: hxupdate update <PACKAGE>
+
+For more information, try '--help'.
+=====
+exit Some(2)
+--- stdout
+--- stderr
+error: unrecognized subcommand 'frobnicate'
+
+Usage: hxupdate <COMMAND>
+
+For more information, try '--help'.
+=====
+exit Some(0)
+--- stdout
+This public version does not write to a real unit, so it refuses the commands below that begin with
+`hxupdate update --device`. To put the maker's firmware back, use the maker's own update program. The
+steps are for a version that was built with writing switched on.
+
+Recovery
+
+These steps come from the specifications and from runs in the simulator. Seen on a real
+unit, and on one only, were the update mode by footswitches (1), with the maker's own update program,
+and the start after a session without an update (6).
+
+1. Update mode by footswitches. Switch the unit off. Hold footswitches 6 and 12 and switch it
+   on; keep holding until the screen shows that the unit is in update mode. It now accepts an
+   update over USB even if the other partitions are damaged. Install the whole package again,
+   not only the records that look damaged:
+       hxupdate update --device --i-understand-the-risks --no-reset \
+           --log LOG \
+           --known-sites SITES \
+           --baseline BASELINE \
+           PACKAGE
+   LOG is a file for the messages. SITES is the known-sites file that names the package
+   (docs/known-sites.md). BASELINE is the complete package that the unit ran before; if an update
+   from one version to another was cut off, it is the older one. PACKAGE is the package to install.
+   Before a write this tool shows the command with your own files in it: keep it. It starts no write
+   whose way back it would refuse.
+   After it reports success, switch the unit off and on. The tool sends no end command in this mode:
+   that command is meant for normal operation, and in update mode it damaged the first partition in
+   the simulator. If the footswitches are ignored once, switch off and hold them again.
+   (footswitch numbering: spec 06; the mode is part of the unit's host firmware, so it needs
+   one working host copy and a working panel controller).
+
+2. Update mode after a failed start. If an update was interrupted, the unit usually starts in
+   update mode by itself (the screen reports a boot failure and update mode). That is
+   expected, but do not wait for it (the unit can also stop at its start screen): switch off
+   and recover as in 1. A partition that was being written when power failed has a zeroed header and
+   is rewritten from the start. What a power cycle does after an update that was broken off while it
+   wrote was never tried on a unit.
+
+3. Interrupted while writing a host copy (records 0 and 1). By spec 08 the unit should keep one
+   valid copy: it refuses to write a host copy while the other one is invalid, and this tool
+   writes them one after the other, each verified by the unit before the next starts. If the tool
+   refuses because one host copy is damaged, the command of 1 needs --owner-decides-host-install
+   (add it if it is not there): it then writes the damaged copy alone, beside a good one of the same
+   version. If the unit shows
+   nothing at all after power-on, the start-up loader did not find a host copy it accepts; how
+   it chooses is not known. Do not keep power-cycling. Recovery then needs hardware access
+   (the processor's debug port, or its USB boot ROM selected by strap); see the board
+   documentation in the open-helixlt specs before attempting it.
+
+4. Panel controller loop. If, after a package that changed record 3, the unit never reaches
+   its normal screen or update mode, the host may be reprogramming the panel at every start
+   because the versions differ (spec 06 §2). Footswitch recovery cannot help (it is read after the
+   panel check). This tool refuses such packages unless forced; if it happens, hardware
+   recovery as in 3 is needed.
+
+5. Never write a package that has not passed `hxupdate update --simulator --sweep`: the tool
+   refuses device writes without such a run.
+
+6. "Update failed, please reboot" after a session without an update. In update mode the
+   unit treats a session that ends without writing (an inspect, or an update this tool
+   refused after starting it) as a failed update. Nothing was written, and one unit started
+   normally after a power cycle without held footswitches. That holds for a session that wrote nothing:
+   after an update that was broken off while it wrote, it was never tried on a unit (see 2). In normal operation the unit keeps
+   the update-service session open until it is powered off, so
+   power-cycle it before the next session.
+   So the message after an inspect says nothing about an update made before it: judge an update
+   by the display, then by switching the unit off and on, not by an inspect.
+
+7. For now this tool writes only the maker's own, unchanged packages to a unit; the known-sites file
+   names them (docs/known-sites.md). "The whole package" above means such a package. The other way
+   back is the maker's own update program.
+
+8. The rescue image (a host image of this project in record 0). After every power-on it offers its
+   own USB service for 60 s; without a client it then starts the vendor firmware. To go back to the
+   vendor firmware, use this command and switch the unit off and on when the tool says so:
+       hxupdate update --device --i-understand-the-risks --no-reset \
+           --log LOG \
+           --known-sites SITES \
+           --baseline PACKAGE \
+           --wait-for-rescue 120 --owner-decides-host-install PACKAGE
+   The whole vendor package is all you need, for --baseline too: the unit itself reports what it runs.
+   The package has to be of the version that it reports for the panel firmware.
+   If an update through the rescue image fails or is stopped, keep the unit switched on: the
+   rescue image still runs and takes another update. Wait 5 s and run the same command again.
+   If neither host copy can be read, keep the unit switched on. The tool then asks whether to unlock
+   record 0, says what you risk, and does the unlock and the update on one connection. Do not unlock
+   with another program and then start this one: that unlock ends with the new connection.
+   If the rescue image does not appear, use the vendor firmware's update mode as in 1.
+--- stderr
+=====
+exit Some(2)
+--- stdout
+--- stderr
+error: the argument '--simulator' cannot be used with '--device'
+
+Usage: hxupdate update --simulator <PACKAGE>
+
+For more information, try '--help'.

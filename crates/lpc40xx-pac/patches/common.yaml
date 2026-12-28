@@ -1,0 +1,47 @@
+# Corrections shared by both SVDs.
+#
+# Reserved bits are not fields: the user manuals mark them "Reserved. Read value is undefined,
+# only zero should be written" (UM10562 / UM10470, every register table). In the SVD they appear
+# as fields named RESERVED, some overlapping real fields (SYSCON PCON RESERVED[7:3] over BOGD/BORD),
+# which svd2rust would turn into accessors.
+"*":
+  "*":
+    _delete: ["RESERVED*"]
+
+# PWM match registers: one register per match channel, MR0..MR6 at 0x18..0x24 and 0x40..0x48
+# (UM10562 Table 554 / UM10470 Table 558, PWM register overview). The SVDs describe MR0-MR3 as an array
+# and MR4-MR6 either as single registers (LPC408x) or as a second array with the same name
+# (LPC178x), so the generated API differed between parts.
+PWM0:
+  _delete: ["MR*"]
+  _add:
+    MR0: {description: "Match Register 0 (period)", addressOffset: 0x18, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+    MR1: {description: "Match Register 1", addressOffset: 0x1C, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+    MR2: {description: "Match Register 2", addressOffset: 0x20, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+    MR3: {description: "Match Register 3", addressOffset: 0x24, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+    MR4: {description: "Match Register 4", addressOffset: 0x40, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+    MR5: {description: "Match Register 5", addressOffset: 0x44, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+    MR6: {description: "Match Register 6", addressOffset: 0x48, size: 32, access: read-write, resetValue: 0, fields: {MATCH: {description: "Match value", bitOffset: 0, bitWidth: 32}}}
+
+# Per-channel configuration registers: UM10562 Table 693 / UM10470 Table 691 call them DMACCxConfig,
+# distinct from the controller's DMACConfig at 0x030. The SVD names both CONFIG, which collides.
+GPDMA:
+  _modify:
+    "CONFIG%s": {name: "CCONFIG%s"}
+
+# Enumerated values whose names are truncated descriptions, so that two values of one field get
+# the same name (for example SCS OSCEN "TheMainOscillator..." for both 0 and 1). The fields stay;
+# only the unusable value names are dropped. Bit meanings: UM10562 / UM10470 chapter 3 (SCS,
+# USBCLKSEL), RTC CCR, UART4 LSR and SYNCCTRL, CAN ICR, EMC DynamicReadConfig tables.
+SYSCON:
+  SCS: {_clear: ["*"]}
+  USBCLKSEL: {_clear: ["*"]}
+RTC:
+  CCR: {_clear: ["*"]}
+UART4:
+  LSR: {_clear: ["*"]}
+  SYNCCTRL: {_clear: ["*"]}
+CAN1:
+  ICR: {_clear: ["*"]}
+EMC:
+  DYNAMICREADCONFIG: {_clear: ["*"]}

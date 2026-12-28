@@ -1,0 +1,10 @@
+# SYSCON corrections, LPC408x/407x (UM10562 chapter 3).
+SYSCON:
+  _modify:
+    # UM10562 Table 9 names the register PCONP (0x0C4), next to PCONP1 (0x0C8).
+    PCONP0: {name: PCONP}
+    # Reset values, UM10562 Table 9 (system control register overview) and Table 48 (flash accelerator registers).
+    FLASHCFG: {resetValue: 0x303A}
+    CCLKSEL: {resetValue: 0x01}
+    PCLKSEL: {resetValue: 0x04}
+    PBOOST: {resetValue: 0x03}

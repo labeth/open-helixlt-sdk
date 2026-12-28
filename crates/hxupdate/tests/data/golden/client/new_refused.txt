@@ -1,0 +1,62 @@
+result: Err(Safety("records 0/1 are not sent (they hold the host firmware and update mode), but the unit's host copy 0 is not valid at the package's version (status 1, version 0x03800000, package 0x03810000). Nothing was written; the unit may show that the update failed: power-cycle it"))
+--- log
+target Model, access ReadWrite, open stream 0x1001 -> 0x03ef
+reply timeout 60 s, 6.300000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+package: sha256=cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+> cmd 1 Hello [4 bytes] aa000001
+< Hello(67372033) [01040404]
+> cmd 3 Info [4 bytes] aa000003
+< Info([16, 3, 1, 0, 2, 0, 3, 1, 0]) [100000000300000001000000000000000200000000000000…(+12)]
+> cmd 2 Begin [4 bytes] aa000002
+< Begin(0) [00000000]
+inspect: full
+> cmd 4 PartitionInfo { index: 0 } [8 bytes] aa00000400000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 2, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800302000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 1 } [8 bytes] aa00000401000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 3, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800303000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 2 } [8 bytes] aa00000402000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 3 } [8 bytes] aa00000403000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 4 } [8 bytes] aa00000404000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 5 } [8 bytes] aa00000405000000
+  reply timeout 102.3676416 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 6 } [8 bytes] aa00000406000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 7 } [8 bytes] aa00000407000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 8 } [8 bytes] aa00000408000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 9 } [8 bytes] aa00000409000000
+  reply timeout 79.2723456 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 10 } [8 bytes] aa0000040a000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 11 } [8 bytes] aa0000040b000000
+  reply timeout 1694.4463872 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 12 } [8 bytes] aa0000040c000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 13 } [8 bytes] aa0000040d000000
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 14 } [8 bytes] aa0000040e000000
+  reply timeout 1694.4463872 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+> cmd 4 PartitionInfo { index: 15 } [8 bytes] aa0000040f000000
+  reply timeout 3641.573376 s
+< PartitionInfo(PartitionInfo { status: 1, version: 58720256, kind: 6, word3: 4, word4: 0, twin_refuse: 0, word6: 0 }) [010000000000800306000000040000000000000000000000…(+4)]
+refused after cmd 2, nothing written: records 0/1 are not sent (they hold the host firmware and update mode), but the unit's host copy 0 is not valid at the package's version (status 1, version 0x03800000, package 0x03810000)
+close: closed by both sides
+pipe: repeats=0 trailing=0 foreign=0
+--- wire
+45 lines, sha256 8bc676ec72dbac821eb4d9261b3d87da2933b32ea0082e7a8192f1a1121ba58a
+--- unit
+handled [1, 3, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+violations []
+errors []
+boot Normal { host: 0 }

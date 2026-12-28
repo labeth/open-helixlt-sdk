@@ -1,0 +1,4 @@
+exit Some(0)
+--- stdout
+cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98 target=usbip-external cuts=0 bricks=0 ok=true timing=exact late_calls=0 seq=spec3 plan=- sim=<SIM>@<SIM>/4bb03e531d4583c38afd29dd550c0295f868115d8524fde0ce1c5835c384375d inspect=full snap=- anom=-
+--- stderr

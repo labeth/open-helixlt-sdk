@@ -1,0 +1,10 @@
+# cargo-machete findings that are accepted: "crate dependency  # reason, date" (scripts/lint.sh).
+hxpkg md-5  # false positive: the library name is md5 (2026-11-27)
+adsp2146x-defs serde  # used by the gen binary and tests (feature gen), 2026-11-27
+adsp2146x-defs toml  # used by the gen binary and tests (feature gen), 2026-11-27
+lpc40xx-pac cortex-m-rt  # the rt feature (device.x for cortex-m-rt), 2026-11-27
+helixlt-host-m0 lpc43xx-pac  # selects the PAC features m0/rt/critical-section, 2026-11-27
+helixlt-host-m4 lpc43xx-pac  # selects the PAC features m4/rt/critical-section, 2026-11-27
+helixlt-panel-template lpc40xx-pac  # selects the PAC features, 2026-11-27
+helixlt-bsp embedded-hal  # host feature; no use found: owner to remove or use (2026-11-27)
+helixlt-bsp embedded-io  # host feature; no use found: owner to remove or use (2026-11-27)

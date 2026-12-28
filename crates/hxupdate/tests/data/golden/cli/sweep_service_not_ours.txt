@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: --service-under-test: record 0 is not an image of ours
+--- file runs.txt
+(none)

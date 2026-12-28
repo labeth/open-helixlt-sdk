@@ -1,0 +1,1238 @@
+schemaVersion: 3
+# Behaviour of the board support package (FU-SDK-BSP): its interfaces in use (flows) and the state it keeps (machines),
+# each consistent with crates/helixlt-bsp (the code links the IDs with ENGMODEL-LINKS).
+behavior:
+  relationships:
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-OHL
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-DSP-BOOT
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-PANEL-LINK
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-PANEL-ISP
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-USB-DEVICE
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-USB-MSC
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-EMMC
+  - type: implements
+    from: FU-SDK-BSP
+    to: IF-SDK-BSP-MIDI
+  - type: depends_on
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-BSP-OHL
+    description: the DSP template's C endpoint (templates/dsp/ohl) speaks OHL with the host
+  - type: depends_on
+    from: FU-SDK-TEMPLATES
+    to: IF-SDK-BSP-PANEL-LINK
+    description: the panel template answers the host over the panel link
+  - type: writes
+    from: FU-SDK-BSP
+    to: DO-SDK-BSP-PARTITION
+  - type: reads
+    from: FU-SDK-BSP
+    to: DO-SDK-BSP-PARTITION
+  flows:
+  - id: FLOW-SDK-BSP-DSP-LINK
+    title: Boot a DSP and run its link
+    kind: control
+    direction: internal
+    frequency: on-demand
+    sourceRef: FU-SDK-BSP
+    destinationRef: FU-SDK-TEMPLATES
+    description: The host reads the DSP boot stream from its own package record, boots the DSP over SPI (spec 03
+      section 3.3) and runs the OHL link to the DSP firmware by continuous DMA; a silent or faulting DSP is held in
+      reset until the firmware boots it again (docs/link-protocol.md section 5).
+    entry:
+    - read-boot-record
+    exits:
+    - hold-dsp
+    steps:
+    - id: read-boot-record
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-EMMC
+      action: Read the boot stream of package record 2 from its partition, only if the header is valid.
+      dataIn:
+      - DO-SDK-BSP-PARTITION
+      dataOut:
+      - DO-SDK-BSP-BOOT-STREAM
+      next:
+      - boot-dsp
+      onError:
+      - hold-dsp
+    - id: boot-dsp
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: FU-SDK-BSP
+      destinationRef: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-BSP-DSP-BOOT
+      action: Check the stream, then reset, select and send it to the DSP and wait for its ready line.
+      dataOut:
+      - DO-SDK-BSP-BOOT-STREAM
+      next:
+      - exchange-frames
+      onError:
+      - hold-dsp
+    - id: exchange-frames
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: FU-SDK-BSP
+      destinationRef: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-BSP-OHL
+      action: Start a new epoch and exchange OHL frames both ways; deliver accepted messages in order, send only
+        into the granted window, retransmit after a stall.
+      dataIn:
+      - DO-SDK-BSP-OHL-FRAME
+      dataOut:
+      - DO-SDK-BSP-OHL-FRAME
+      next:
+      - hold-dsp
+      onError:
+      - hold-dsp
+    - id: hold-dsp
+      kind: system_action
+      ref: FU-SDK-BSP
+      action: On a watchdog expiry, a fault frame or a failed boot, hold the DSP in reset and report that it needs
+        booting.
+  - id: FLOW-SDK-BSP-PANEL-LINK
+    title: Program, start and talk to the panel
+    kind: control
+    direction: internal
+    frequency: on-demand
+    sourceRef: FU-SDK-BSP
+    destinationRef: FU-SDK-TEMPLATES
+    description: The host optionally reprograms the panel through its ROM bootloader (checked image only), starts it
+      (spec 06 section 2.3) and exchanges input events and LED commands with it under the ready-line handshake,
+      hold-off and pacing.
+    entry:
+    - program-panel
+    - start-panel
+    exits:
+    - exchange-messages
+    steps:
+    - id: program-panel
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: FU-SDK-BSP
+      destinationRef: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-BSP-PANEL-ISP
+      action: Check the image, enter the bootloader, erase and write the flash in checksummed groups.
+      dataOut:
+      - DO-SDK-BSP-PANEL-IMAGE
+      next:
+      - start-panel
+      onError:
+      - start-panel
+    - id: start-panel
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: FU-SDK-BSP
+      destinationRef: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-BSP-PANEL-LINK
+      action: Hold the panel in reset, release it with the host ready line high and wait for its READY message.
+      dataIn:
+      - DO-SDK-BSP-PANEL-MESSAGE
+      next:
+      - exchange-messages
+    - id: exchange-messages
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: FU-SDK-BSP
+      destinationRef: FU-SDK-TEMPLATES
+      interfaceRef: IF-SDK-BSP-PANEL-LINK
+      action: Receive input events; send LED commands when the ready line grants it, after the hold-off and paced.
+      dataIn:
+      - DO-SDK-BSP-PANEL-MESSAGE
+      dataOut:
+      - DO-SDK-BSP-PANEL-MESSAGE
+  - id: FLOW-SDK-BSP-USB-DRIVE
+    title: Enumerate and serve the USB drive
+    kind: data
+    direction: inbound
+    frequency: on-demand
+    sourceRef: ACT-UNIT-OWNER
+    destinationRef: FU-SDK-BSP
+    description: The owner's computer enumerates the board's USB device (spec 08 sections 1 to 4) and reads and writes
+      the mass-storage drive, which maps its blocks onto one eMMC window under the write policy.
+    entry:
+    - enumerate
+    exits:
+    - window-access
+    steps:
+    - id: enumerate
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: ACT-UNIT-OWNER
+      destinationRef: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-USB-DEVICE
+      action: Answer the control requests with the descriptors and values of spec 08; stall the rest.
+      dataIn:
+      - DO-SDK-BSP-USB-CONTROL
+      dataOut:
+      - DO-SDK-BSP-USB-CONTROL
+      next:
+      - drive-commands
+    - id: drive-commands
+      kind: integration_call
+      ref: FU-SDK-BSP
+      sourceRef: ACT-UNIT-OWNER
+      destinationRef: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-USB-MSC
+      action: Decode each command block, check its range and the medium, and answer with data and a status.
+      dataIn:
+      - DO-SDK-BSP-MSC-BLOCK
+      dataOut:
+      - DO-SDK-BSP-MSC-BLOCK
+      next:
+      - window-access
+    - id: window-access
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-EMMC
+      action: Read or write the blocks inside the eMMC window, writes only where the policy allows.
+      dataIn:
+      - DO-SDK-BSP-MSC-BLOCK
+      dataOut:
+      - DO-SDK-BSP-MSC-BLOCK
+  - id: FLOW-SDK-BSP-PARTITION-UPDATE
+    title: Update one firmware partition
+    kind: data
+    direction: internal
+    frequency: on-demand
+    sourceRef: FU-SDK-TEMPLATES
+    destinationRef: FU-SDK-BSP
+    description: The host firmware's update service writes one firmware partition in the order of spec 08 section
+      7.8 (header zeroed first, data in order, header last with the CRC-32 of the data read back).
+    entry:
+    - open-partition
+    exits:
+    - write-header
+    - refuse-step
+    steps:
+    - id: open-partition
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-EMMC
+      action: Check the twin rule for a host copy and zero the partition's header sector.
+      dataOut:
+      - DO-SDK-BSP-PARTITION
+      next:
+      - write-data
+      onError:
+      - refuse-step
+    - id: write-data
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-EMMC
+      action: Write the image data in order, whole sectors except the last, within the writable space.
+      dataOut:
+      - DO-SDK-BSP-PARTITION
+      next:
+      - write-header
+      onError:
+      - refuse-step
+    - id: write-header
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-EMMC
+      action: Read the data back, check its CRC-32 against the header and write the header sector last.
+      dataIn:
+      - DO-SDK-BSP-PARTITION
+      dataOut:
+      - DO-SDK-BSP-PARTITION
+      onError:
+      - refuse-step
+    - id: refuse-step
+      kind: system_action
+      ref: FU-SDK-BSP
+      action: Refuse the step and leave the partition invalid; the unit starts in update mode.
+  - id: FLOW-SDK-BSP-MIDI
+    title: MIDI in and out
+    kind: data
+    direction: internal
+    frequency: on-demand
+    sourceRef: FU-SDK-TEMPLATES
+    destinationRef: FU-SDK-BSP
+    description: The host firmware queues MIDI messages whole for the DIN output and takes received bytes from the
+      ring the UART1 interrupt fills.
+    entry:
+    - queue-midi
+    exits:
+    - receive-midi
+    steps:
+    - id: queue-midi
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-MIDI
+      action: Queue a message whole or refuse and count it; the UART1 interrupt sends it.
+      dataIn:
+      - DO-SDK-BSP-MIDI-MESSAGE
+      next:
+      - receive-midi
+    - id: receive-midi
+      kind: system_action
+      ref: FU-SDK-BSP
+      interfaceRef: IF-SDK-BSP-MIDI
+      action: Hand on the bytes the UART1 interrupt received, counting overruns.
+      dataOut:
+      - DO-SDK-BSP-MIDI-MESSAGE
+  events:
+  # SM-SDK-BSP-BOARD
+  - id: EVT-SDK-BSP-BOARD-TAKE
+    name: Board taken
+    description: The firmware takes the board (Board::take, try_take).
+    requirements: [REQ-SDK-021, REQ-SDK-226]
+  - id: EVT-SDK-BSP-EMMC-INIT
+    name: eMMC started
+    description: The firmware brings the eMMC up (BoardEmmc::init); the write policy starts read-only.
+    requirements: [REQ-SDK-215]
+  - id: EVT-SDK-BSP-CHECK-OK
+    name: Start-up check passed
+    description: All 16 partition headers are valid with one version (StartupCheck::Ok).
+    requirements: [REQ-SDK-217]
+  - id: EVT-SDK-BSP-CHECK-BAD
+    name: Start-up check failed
+    description: A partition header is invalid or the versions differ (StartupCheck::Invalid, VersionMismatch).
+    requirements: [REQ-SDK-217]
+  - id: EVT-SDK-BSP-DISPLAY-ON
+    name: Display started
+    description: The firmware starts the LCD or switches the display power on.
+    requirements: [REQ-SDK-224]
+  - id: EVT-SDK-BSP-WRITE-ENABLE
+    name: eMMC writes enabled
+    description: The firmware selects a write policy other than read-only (BoardEmmc::set_policy).
+    requirements: [REQ-SDK-214]
+  # SM-SDK-BSP-DSP
+  - id: EVT-SDK-BSP-DSP-BOOT
+    name: DSP boot started
+    description: The firmware boots the DSP (dsp::boot, dsp::boot_one) with a checked stream.
+    requirements: [REQ-SDK-200]
+  - id: EVT-SDK-BSP-DSP-BOOTED
+    name: DSP booted
+    description: The stream went out and the ready line (or the application's ready signal) came within its bound.
+    requirements: [REQ-SDK-200]
+  - id: EVT-SDK-BSP-DSP-BOOT-FAILED
+    name: DSP boot failed
+    description: The ready line did not come within its bound (BootError::NotReady); the reset stays released.
+    requirements: [REQ-SDK-200]
+  - id: EVT-SDK-BSP-DSP-FIRST-FRAME
+    name: First valid DSP frame
+    description: The first valid frame of the epoch arrived after the link start (Event::Up).
+    requirements: [REQ-SDK-024]
+  - id: EVT-SDK-BSP-DSP-SILENT
+    name: DSP silent
+    description: No frame with a new count within the watchdog time, or no frame within the boot timeout after the
+      start; the link holds the DSP (Event::NeedsBoot). Both times count while the host serves the link (a gap between
+      two calls as 20 ms at most).
+    requirements: [REQ-SDK-024]
+  - id: EVT-SDK-BSP-DSP-VIOLATION
+    name: Message stream broken
+    description: The DSP announced a message that cannot arrive, or one that did not end within MESSAGE_FRAMES frames
+      (ohl::Rx::Violation); the link holds the DSP (Event::NeedsBoot).
+    requirements: [REQ-SDK-022, REQ-SDK-024]
+  - id: EVT-SDK-BSP-DSP-FAULT
+    name: DSP fault frame
+    description: The DSP sent a fault frame (Event::Fault); the firmware holds the DSP.
+    requirements: [REQ-SDK-024]
+  - id: EVT-SDK-BSP-DSP-HOLD
+    name: DSP held
+    description: The firmware holds the DSP in reset (dsp::hold, Board::hold_dsp).
+    requirements: [REQ-SDK-021]
+  # SM-SDK-BSP-OHL
+  - id: EVT-SDK-BSP-OHL-RESTART
+    name: Link restart
+    description: The host starts a new epoch (Endpoint::restart at the link start and after every boot).
+    requirements: [REQ-SDK-024]
+  - id: EVT-SDK-BSP-OHL-ECHO
+    name: Epoch answered
+    description: A valid fresh frame of the host's new epoch arrived (the DSP adopted it).
+    requirements: [REQ-SDK-024]
+  - id: EVT-SDK-BSP-OHL-SEND
+    name: Payload frame sent
+    description: The host built a new payload frame (Endpoint::data_frame).
+    requirements: [REQ-SDK-023]
+  - id: EVT-SDK-BSP-OHL-ACK
+    name: Acknowledgement advanced
+    description: A valid frame acknowledged one more outstanding payload frame (Endpoint::on_ack).
+    requirements: [REQ-SDK-022]
+  - id: EVT-SDK-BSP-OHL-WINDOW
+    name: Peer window changed
+    description: A valid frame carried another receive window of the DSP.
+    requirements: [REQ-SDK-023]
+  - id: EVT-SDK-BSP-OHL-STALL
+    name: Acknowledgement stalled
+    description: More than RETX_FRAMES frames arrived without acknowledgement progress while data was outstanding.
+    requirements: [REQ-SDK-022]
+  - id: EVT-SDK-BSP-OHL-ACCEPT
+    name: Payload frame accepted
+    description: A payload frame with the next sequence number arrived and fitted (Endpoint::accept).
+    requirements: [REQ-SDK-022]
+  # SM-SDK-BSP-PANEL
+  - id: EVT-SDK-BSP-PANEL-START
+    name: Panel start
+    description: The firmware runs the normal panel start (PanelLink::start, also at the end of PanelLink::program).
+    requirements: [REQ-SDK-204]
+  - id: EVT-SDK-BSP-PANEL-RELEASE
+    name: Panel released
+    description: The reset time of a start is over and the panel's reset line goes high, after the host ready line.
+    requirements: [REQ-SDK-204]
+  - id: EVT-SDK-BSP-PANEL-LOST
+    name: Panel link out of step
+    description: A message broke off, or the panel's ready line has not the level of the handshake (PanelLink::poll).
+    requirements: [REQ-SDK-227]
+  - id: EVT-SDK-BSP-PANEL-READY
+    name: Panel READY received
+    description: A READY message from the panel completed.
+    requirements: [REQ-SDK-204]
+  - id: EVT-SDK-BSP-PANEL-HOLDOFF
+    name: Panel hold-off elapsed
+    description: The hold-off after the READY message has elapsed (PanelLink::paced).
+    requirements: [REQ-SDK-203]
+  - id: EVT-SDK-BSP-PANEL-SEND
+    name: Message sent to the panel
+    description: A message was queued for the panel (PanelLink::try_send).
+    requirements: [REQ-SDK-203]
+  - id: EVT-SDK-BSP-PANEL-BYTE
+    name: Panel byte received
+    description: A byte of a message from the panel arrived without completing it.
+    requirements: [REQ-SDK-201]
+  - id: EVT-SDK-BSP-PANEL-MESSAGE
+    name: Panel message received
+    description: A message other than READY from the panel completed.
+    requirements: [REQ-SDK-201]
+  - id: EVT-SDK-BSP-PANEL-TIMEOUT
+    name: Panel read timeout
+    description: A partial message got no byte within the read timeout (Receiver::timeout).
+    requirements: [REQ-SDK-202]
+  # SM-SDK-BSP-PARTITION
+  - id: EVT-SDK-BSP-PART-OPEN
+    name: Partition opened
+    description: A host-copy partition is opened for writing (PartitionWrite::open); the caller zeroes its header.
+    requirements: [REQ-SDK-218, REQ-SDK-219]
+  - id: EVT-SDK-BSP-PART-SECTORS
+    name: Whole sectors written
+    description: The next chunk of whole sectors was accepted in order (PartitionWrite::data).
+    requirements: [REQ-SDK-218]
+  - id: EVT-SDK-BSP-PART-LAST
+    name: Last partial chunk written
+    description: A chunk that is not a whole number of sectors was accepted; only the header may follow.
+    requirements: [REQ-SDK-218]
+  - id: EVT-SDK-BSP-PART-FINISH
+    name: Header written
+    description: The header matched the bytes written and their CRC-32 and was written last (PartitionWrite::finish).
+    requirements: [REQ-SDK-218]
+  - id: EVT-SDK-BSP-PART-TWIN
+    name: Twin header changed
+    description: The twin host copy's header became valid or invalid (by its own update).
+    requirements: [REQ-SDK-219]
+  # SM-SDK-BSP-MSC
+  - id: EVT-SDK-BSP-MSC-EJECT
+    name: Drive ejected
+    description: START STOP UNIT with LoEj set and Start clear.
+    requirements: [REQ-SDK-223]
+  - id: EVT-SDK-BSP-MSC-LOAD
+    name: Drive loaded
+    description: START STOP UNIT with LoEj and Start set.
+    requirements: [REQ-SDK-223]
+  - id: EVT-SDK-BSP-MSC-MEDIUM-COMMAND
+    name: Medium command
+    description: TEST UNIT READY, READ CAPACITY, READ or WRITE.
+    requirements: [REQ-SDK-221, REQ-SDK-223]
+  # SM-SDK-BSP-USB
+  - id: EVT-SDK-BSP-USB-CONFIGURE
+    name: SET_CONFIGURATION 1
+    description: The USB host selects configuration 1.
+    requirements: [REQ-SDK-220]
+  - id: EVT-SDK-BSP-USB-UNCONFIGURE
+    name: SET_CONFIGURATION 0
+    description: The USB host selects configuration 0.
+    requirements: [REQ-SDK-220]
+  - id: EVT-SDK-BSP-USB-RESET
+    name: USB bus reset
+    description: A bus reset (Device::reset).
+    requirements: [REQ-SDK-220]
+  - id: EVT-SDK-BSP-USB-SET-ALT
+    name: SET_INTERFACE
+    description: The USB host selects an alternate setting of an audio streaming interface.
+    requirements: [REQ-SDK-220]
+  # SM-SDK-BSP-SWITCH
+  - id: EVT-SDK-BSP-SW-DOWN
+    name: Switch sampled pressed
+    description: A sample shows the switch pressed after a sample that showed it released.
+    requirements: [REQ-SDK-207]
+  - id: EVT-SDK-BSP-SW-HOLD
+    name: Switch hold time reached
+    description: The switch has been sampled pressed for the hold time (100 samples of 10 ms).
+    requirements: [REQ-SDK-207]
+  - id: EVT-SDK-BSP-SW-UP
+    name: Switch sampled released
+    description: A sample shows the switch released after a sample that showed it pressed.
+    requirements: [REQ-SDK-207]
+  machines:
+  - id: SM-SDK-BSP-BOARD
+    name: Board start-up (host)
+    description: 'The host board from reset (host::Board, host::emmc, the start-up check of emmc_map): taken into its
+      start state, the eMMC started read-only, the partitions checked, the unit then in normal operation or update mode
+      (spec 02 section 4.3); the display may be started at any point after the board is taken.'
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-BOARD-POWER-ON
+    variables:
+    - name: emmcWritable
+      type: Boolean
+      initial: false
+    - name: displayOn
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-BSP-BOARD-POWER-ON
+      name: Power on
+      description: After reset, before Board::take.
+      requirements: [REQ-SDK-021]
+    - id: STATE-SDK-BSP-BOARD-SAFE
+      name: Safe
+      description: Board taken; every output at its start level (not checked on a unit), console and time base running.
+      requirements: [REQ-SDK-021, REQ-SDK-226]
+    - id: STATE-SDK-BSP-BOARD-EMMC-READY
+      name: eMMC ready
+      description: The eMMC is up with the read-only write policy.
+      requirements: [REQ-SDK-215]
+    - id: STATE-SDK-BSP-BOARD-NORMAL
+      name: Normal operation
+      description: The start-up check found all partitions valid with one version.
+      requirements: [REQ-SDK-217]
+    - id: STATE-SDK-BSP-BOARD-UPDATE-MODE
+      name: Update mode
+      description: The start-up check found an invalid partition or a version mismatch.
+      requirements: [REQ-SDK-217]
+    transitions:
+    - id: TR-SDK-BSP-BOARD-TAKE
+      from: STATE-SDK-BSP-BOARD-POWER-ON
+      to: STATE-SDK-BSP-BOARD-SAFE
+      on: EVT-SDK-BSP-BOARD-TAKE
+      requirements: [REQ-SDK-021, REQ-SDK-226]
+    - id: TR-SDK-BSP-BOARD-EMMC
+      from: STATE-SDK-BSP-BOARD-SAFE
+      to: STATE-SDK-BSP-BOARD-EMMC-READY
+      on: EVT-SDK-BSP-EMMC-INIT
+      effect: emmcWritable := false
+      requirements: [REQ-SDK-215]
+    - id: TR-SDK-BSP-BOARD-CHECK-OK
+      from: STATE-SDK-BSP-BOARD-EMMC-READY
+      to: STATE-SDK-BSP-BOARD-NORMAL
+      on: EVT-SDK-BSP-CHECK-OK
+      requirements: [REQ-SDK-217]
+    - id: TR-SDK-BSP-BOARD-CHECK-BAD
+      from: STATE-SDK-BSP-BOARD-EMMC-READY
+      to: STATE-SDK-BSP-BOARD-UPDATE-MODE
+      on: EVT-SDK-BSP-CHECK-BAD
+      requirements: [REQ-SDK-217]
+    - id: TR-SDK-BSP-BOARD-DISPLAY-SAFE
+      from: STATE-SDK-BSP-BOARD-SAFE
+      to: STATE-SDK-BSP-BOARD-SAFE
+      on: EVT-SDK-BSP-DISPLAY-ON
+      effect: displayOn := true
+      requirements: [REQ-SDK-224]
+    - id: TR-SDK-BSP-BOARD-DISPLAY-EMMC
+      from: STATE-SDK-BSP-BOARD-EMMC-READY
+      to: STATE-SDK-BSP-BOARD-EMMC-READY
+      on: EVT-SDK-BSP-DISPLAY-ON
+      effect: displayOn := true
+      requirements: [REQ-SDK-224]
+    - id: TR-SDK-BSP-BOARD-DISPLAY-NORMAL
+      from: STATE-SDK-BSP-BOARD-NORMAL
+      to: STATE-SDK-BSP-BOARD-NORMAL
+      on: EVT-SDK-BSP-DISPLAY-ON
+      effect: displayOn := true
+      requirements: [REQ-SDK-224]
+    - id: TR-SDK-BSP-BOARD-DISPLAY-UPDATE
+      from: STATE-SDK-BSP-BOARD-UPDATE-MODE
+      to: STATE-SDK-BSP-BOARD-UPDATE-MODE
+      on: EVT-SDK-BSP-DISPLAY-ON
+      effect: displayOn := true
+      requirements: [REQ-SDK-224]
+    - id: TR-SDK-BSP-BOARD-WRITES-NORMAL
+      from: STATE-SDK-BSP-BOARD-NORMAL
+      to: STATE-SDK-BSP-BOARD-NORMAL
+      on: EVT-SDK-BSP-WRITE-ENABLE
+      effect: emmcWritable := true
+      requirements: [REQ-SDK-214]
+    - id: TR-SDK-BSP-BOARD-WRITES-UPDATE
+      from: STATE-SDK-BSP-BOARD-UPDATE-MODE
+      to: STATE-SDK-BSP-BOARD-UPDATE-MODE
+      on: EVT-SDK-BSP-WRITE-ENABLE
+      effect: emmcWritable := true
+      requirements: [REQ-SDK-214]
+    invariants:
+    - id: INV-SDK-BSP-BOARD-READ-ONLY-START
+      requirements: [REQ-SDK-021, REQ-SDK-215, REQ-SDK-214]
+      expr: (in_state(STATE-SDK-BSP-BOARD-POWER-ON) or in_state(STATE-SDK-BSP-BOARD-SAFE) or
+        in_state(STATE-SDK-BSP-BOARD-EMMC-READY)) implies not emmcWritable
+      description: Until the start-up check has run and the firmware has selected a policy, no eMMC write is allowed.
+    - id: INV-SDK-BSP-BOARD-DISPLAY-OFF
+      requirements: [REQ-SDK-021, REQ-SDK-224]
+      expr: in_state(STATE-SDK-BSP-BOARD-POWER-ON) implies not displayOn
+      description: The display stays off until the board is taken and the firmware starts it.
+  - id: SM-SDK-BSP-DSP
+    name: DSP lifecycle (host side)
+    description: 'One DSP as the host sees it (host::dsp, host::Board): held in reset after Board::take, booted, its
+      link started, then running under the watchdog until it is held again (spec 03 section 3.3, docs/link-protocol.md
+      section 5).'
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-DSP-HELD
+    variables:
+    - name: resetHeld
+      type: Boolean
+      initial: true
+    - name: watchdogArmed
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-BSP-DSP-HELD
+      name: Held in reset
+      description: The reset line is driven low (Board::take, dsp::hold, the watchdog).
+      requirements: [REQ-SDK-021, REQ-SDK-024]
+    - id: STATE-SDK-BSP-DSP-BOOTING
+      name: Booting
+      description: The boot sequence of spec 03 section 3.3 is running.
+      requirements: [REQ-SDK-200]
+    - id: STATE-SDK-BSP-DSP-BOOT-FAILED
+      name: Boot failed
+      description: The stream went out but the ready line did not come; the reset is released.
+      requirements: [REQ-SDK-200]
+    - id: STATE-SDK-BSP-DSP-STARTING
+      name: Link starting
+      description: The link runs with a new epoch and waits for the first valid frame within the boot timeout.
+      requirements: [REQ-SDK-024]
+    - id: STATE-SDK-BSP-DSP-LINKED
+      name: Linked
+      description: Frames flow; the watchdog follows fresh frames.
+      requirements: [REQ-SDK-022, REQ-SDK-023, REQ-SDK-024]
+    transitions:
+    - id: TR-SDK-BSP-DSP-BOOT
+      from: STATE-SDK-BSP-DSP-HELD
+      to: STATE-SDK-BSP-DSP-BOOTING
+      on: EVT-SDK-BSP-DSP-BOOT
+      effect: resetHeld := false
+      requirements: [REQ-SDK-200]
+    - id: TR-SDK-BSP-DSP-REBOOT
+      from: STATE-SDK-BSP-DSP-BOOT-FAILED
+      to: STATE-SDK-BSP-DSP-BOOTING
+      on: EVT-SDK-BSP-DSP-BOOT
+      requirements: [REQ-SDK-200]
+    - id: TR-SDK-BSP-DSP-BOOTED
+      from: STATE-SDK-BSP-DSP-BOOTING
+      to: STATE-SDK-BSP-DSP-STARTING
+      on: EVT-SDK-BSP-DSP-BOOTED
+      requirements: [REQ-SDK-200, REQ-SDK-024]
+    - id: TR-SDK-BSP-DSP-BOOT-FAILED
+      from: STATE-SDK-BSP-DSP-BOOTING
+      to: STATE-SDK-BSP-DSP-BOOT-FAILED
+      on: EVT-SDK-BSP-DSP-BOOT-FAILED
+      requirements: [REQ-SDK-200]
+    - id: TR-SDK-BSP-DSP-UP
+      from: STATE-SDK-BSP-DSP-STARTING
+      to: STATE-SDK-BSP-DSP-LINKED
+      on: EVT-SDK-BSP-DSP-FIRST-FRAME
+      effect: watchdogArmed := true
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-DSP-START-TIMEOUT
+      from: STATE-SDK-BSP-DSP-STARTING
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-SILENT
+      effect: resetHeld := true
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-DSP-DEAD
+      from: STATE-SDK-BSP-DSP-LINKED
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-SILENT
+      effect: resetHeld := true; watchdogArmed := false
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-DSP-BROKEN
+      from: STATE-SDK-BSP-DSP-LINKED
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-VIOLATION
+      effect: resetHeld := true; watchdogArmed := false
+      requirements: [REQ-SDK-022, REQ-SDK-024]
+    - id: TR-SDK-BSP-DSP-FAULT
+      from: STATE-SDK-BSP-DSP-LINKED
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-FAULT
+      effect: resetHeld := true; watchdogArmed := false
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-DSP-HOLD-LINKED
+      from: STATE-SDK-BSP-DSP-LINKED
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-HOLD
+      effect: resetHeld := true; watchdogArmed := false
+      requirements: [REQ-SDK-021]
+    - id: TR-SDK-BSP-DSP-HOLD-STARTING
+      from: STATE-SDK-BSP-DSP-STARTING
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-HOLD
+      effect: resetHeld := true
+      requirements: [REQ-SDK-021]
+    - id: TR-SDK-BSP-DSP-HOLD-FAILED
+      from: STATE-SDK-BSP-DSP-BOOT-FAILED
+      to: STATE-SDK-BSP-DSP-HELD
+      on: EVT-SDK-BSP-DSP-HOLD
+      effect: resetHeld := true
+      requirements: [REQ-SDK-021]
+    invariants:
+    - id: INV-SDK-BSP-DSP-HELD-IN-RESET
+      requirements: [REQ-SDK-021, REQ-SDK-024]
+      expr: in_state(STATE-SDK-BSP-DSP-HELD) == resetHeld
+      description: The DSP is in the held state exactly when its reset line is driven low.
+    - id: INV-SDK-BSP-DSP-WATCHDOG
+      requirements: [REQ-SDK-024]
+      expr: watchdogArmed == in_state(STATE-SDK-BSP-DSP-LINKED)
+      description: The watchdog on fresh frames is armed exactly while the link is up; before the first frame only
+        the boot timeout applies.
+  - id: SM-SDK-BSP-OHL
+    name: OHL endpoint of the host (initiator)
+    description: 'The host''s OHL endpoint (ohl::Endpoint with set_initiator): a fresh endpoint, the restart handshake
+      of a new epoch, then data exchange with go-back-N retransmission and the peer''s window (docs/link-protocol.md
+      sections 3 and 5). Counters are abstracted to the number of outstanding payload frames.'
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-OHL-FRESH
+    variables:
+    - name: epoch
+      type: Integer
+      initial: 0
+    - name: restartPending
+      type: Boolean
+      initial: false
+    - name: outstanding
+      type: Integer
+      initial: 0
+    - name: peerWindow
+      type: Integer
+      initial: 1
+    states:
+    - id: STATE-SDK-BSP-OHL-FRESH
+      name: Fresh
+      description: Epoch 0, never restarted.
+      requirements: [REQ-SDK-024]
+    - id: STATE-SDK-BSP-OHL-RESTARTING
+      name: Restarting
+      description: Restart frames of the new epoch go out; frames of other epochs are ignored.
+      requirements: [REQ-SDK-024]
+    - id: STATE-SDK-BSP-OHL-UP
+      name: Up
+      description: Data frames both ways, acknowledged, within the peer's window.
+      requirements: [REQ-SDK-022, REQ-SDK-023]
+    transitions:
+    - id: TR-SDK-BSP-OHL-FIRST-RESTART
+      from: STATE-SDK-BSP-OHL-FRESH
+      to: STATE-SDK-BSP-OHL-RESTARTING
+      on: EVT-SDK-BSP-OHL-RESTART
+      effect: epoch := 1; restartPending := true; outstanding := 0; peerWindow := 1
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-OHL-RESTART-UP
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-RESTARTING
+      on: EVT-SDK-BSP-OHL-RESTART
+      guard: epoch < 15
+      effect: epoch := epoch + 1; restartPending := true; outstanding := 0; peerWindow := 1
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-OHL-RESTART-UP-WRAP
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-RESTARTING
+      on: EVT-SDK-BSP-OHL-RESTART
+      guard: epoch >= 15
+      effect: epoch := 1; restartPending := true; outstanding := 0; peerWindow := 1
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-OHL-RESTART-AGAIN
+      from: STATE-SDK-BSP-OHL-RESTARTING
+      to: STATE-SDK-BSP-OHL-RESTARTING
+      on: EVT-SDK-BSP-OHL-RESTART
+      guard: epoch < 15
+      effect: epoch := epoch + 1
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-OHL-RESTART-AGAIN-WRAP
+      from: STATE-SDK-BSP-OHL-RESTARTING
+      to: STATE-SDK-BSP-OHL-RESTARTING
+      on: EVT-SDK-BSP-OHL-RESTART
+      guard: epoch >= 15
+      effect: epoch := 1
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-OHL-ANSWERED
+      from: STATE-SDK-BSP-OHL-RESTARTING
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-ECHO
+      effect: restartPending := false
+      requirements: [REQ-SDK-024]
+    - id: TR-SDK-BSP-OHL-SEND
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-SEND
+      guard: outstanding < 4 and outstanding + 1 <= peerWindow
+      effect: outstanding := outstanding + 1
+      requirements: [REQ-SDK-023]
+    - id: TR-SDK-BSP-OHL-ACK
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-ACK
+      guard: outstanding > 0
+      effect: outstanding := outstanding - 1
+      requirements: [REQ-SDK-022]
+    - id: TR-SDK-BSP-OHL-WINDOW-GROW
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-WINDOW
+      guard: peerWindow < 8
+      effect: peerWindow := peerWindow + 1
+      requirements: [REQ-SDK-023]
+    - id: TR-SDK-BSP-OHL-WINDOW-SHRINK
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-WINDOW
+      guard: peerWindow > 0
+      effect: peerWindow := peerWindow - 1
+      requirements: [REQ-SDK-023]
+    - id: TR-SDK-BSP-OHL-RETRANSMIT
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-STALL
+      guard: outstanding > 0
+      requirements: [REQ-SDK-022]
+    - id: TR-SDK-BSP-OHL-ACCEPT
+      from: STATE-SDK-BSP-OHL-UP
+      to: STATE-SDK-BSP-OHL-UP
+      on: EVT-SDK-BSP-OHL-ACCEPT
+      requirements: [REQ-SDK-022]
+    invariants:
+    - id: INV-SDK-BSP-OHL-RETAINED
+      requirements: [REQ-SDK-022, REQ-SDK-023]
+      expr: outstanding >= 0 and outstanding <= 4
+      description: At most RETAIN (4) payload frames are unacknowledged, so every one can be sent again.
+    - id: INV-SDK-BSP-OHL-WINDOW
+      requirements: [REQ-SDK-023]
+      expr: peerWindow >= 0 and peerWindow <= 8
+      description: The peer's window stays within the largest window an endpoint advertises.
+    - id: INV-SDK-BSP-OHL-EPOCH
+      requirements: [REQ-SDK-024]
+      expr: epoch >= 0 and epoch <= 15 and (in_state(STATE-SDK-BSP-OHL-FRESH) or epoch >= 1)
+      description: Epochs stay in 1 to 15 once the link has started; 0 is only the epoch of a fresh endpoint.
+    - id: INV-SDK-BSP-OHL-PENDING
+      requirements: [REQ-SDK-024]
+      expr: restartPending == in_state(STATE-SDK-BSP-OHL-RESTARTING) and (in_state(STATE-SDK-BSP-OHL-RESTARTING)
+        implies outstanding == 0)
+      description: A restart is pending exactly while the handshake runs, and nothing is outstanding during it.
+  - id: SM-SDK-BSP-PANEL
+    name: Host side of the panel link
+    description: The panel link of host::panel (State Reset, WaitReady, Running) with the hold-off after READY and the
+      receiver's partial message (spec 06 sections 2.3 and 3.2).
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-PANEL-RESET
+    variables:
+    - name: panelInReset
+      type: Boolean
+      initial: true
+    - name: starting
+      type: Boolean
+      initial: false
+    - name: holdoffDone
+      type: Boolean
+      initial: false
+    - name: partial
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-BSP-PANEL-RESET
+      name: Reset
+      description: The panel is held in reset (PanelLink::new, and 70 ms of each start); nothing is received or sent.
+      requirements: [REQ-SDK-021, REQ-SDK-204]
+    - id: STATE-SDK-BSP-PANEL-WAIT-READY
+      name: Waiting for READY
+      description: The panel was released and the host waits for its READY message.
+      requirements: [REQ-SDK-204]
+    - id: STATE-SDK-BSP-PANEL-RUNNING
+      name: Running
+      description: READY received; messages flow under the handshake, hold-off and pacing.
+      requirements: [REQ-SDK-201, REQ-SDK-203]
+    transitions:
+    - id: TR-SDK-BSP-PANEL-START
+      from: STATE-SDK-BSP-PANEL-RESET
+      to: STATE-SDK-BSP-PANEL-RESET
+      on: EVT-SDK-BSP-PANEL-START
+      effect: starting := true
+      requirements: [REQ-SDK-204]
+    - id: TR-SDK-BSP-PANEL-RELEASE
+      from: STATE-SDK-BSP-PANEL-RESET
+      to: STATE-SDK-BSP-PANEL-WAIT-READY
+      on: EVT-SDK-BSP-PANEL-RELEASE
+      guard: starting
+      effect: panelInReset := false; starting := false; holdoffDone := false; partial := false
+      requirements: [REQ-SDK-204]
+    - id: TR-SDK-BSP-PANEL-LOST-WAITING
+      from: STATE-SDK-BSP-PANEL-WAIT-READY
+      to: STATE-SDK-BSP-PANEL-RESET
+      on: EVT-SDK-BSP-PANEL-LOST
+      effect: panelInReset := true; starting := true; holdoffDone := false; partial := false
+      requirements: [REQ-SDK-227]
+    - id: TR-SDK-BSP-PANEL-LOST-RUNNING
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RESET
+      on: EVT-SDK-BSP-PANEL-LOST
+      effect: panelInReset := true; starting := true; holdoffDone := false; partial := false
+      requirements: [REQ-SDK-227]
+    - id: TR-SDK-BSP-PANEL-RESTART-WAITING
+      from: STATE-SDK-BSP-PANEL-WAIT-READY
+      to: STATE-SDK-BSP-PANEL-RESET
+      on: EVT-SDK-BSP-PANEL-START
+      effect: panelInReset := true; starting := true; holdoffDone := false; partial := false
+      requirements: [REQ-SDK-204]
+    - id: TR-SDK-BSP-PANEL-RESTART-RUNNING
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RESET
+      on: EVT-SDK-BSP-PANEL-START
+      effect: panelInReset := true; starting := true; holdoffDone := false; partial := false
+      requirements: [REQ-SDK-204]
+    - id: TR-SDK-BSP-PANEL-READY
+      from: STATE-SDK-BSP-PANEL-WAIT-READY
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-READY
+      effect: holdoffDone := false; partial := false
+      requirements: [REQ-SDK-204]
+    - id: TR-SDK-BSP-PANEL-READY-AGAIN
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-READY
+      effect: holdoffDone := false; partial := false
+      requirements: [REQ-SDK-203]
+    - id: TR-SDK-BSP-PANEL-HOLDOFF
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-HOLDOFF
+      guard: not holdoffDone
+      effect: holdoffDone := true
+      requirements: [REQ-SDK-203]
+    - id: TR-SDK-BSP-PANEL-SEND
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-SEND
+      guard: holdoffDone
+      requirements: [REQ-SDK-203]
+    - id: TR-SDK-BSP-PANEL-BYTE-WAITING
+      from: STATE-SDK-BSP-PANEL-WAIT-READY
+      to: STATE-SDK-BSP-PANEL-WAIT-READY
+      on: EVT-SDK-BSP-PANEL-BYTE
+      effect: partial := true
+      requirements: [REQ-SDK-201]
+    - id: TR-SDK-BSP-PANEL-BYTE-RUNNING
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-BYTE
+      effect: partial := true
+      requirements: [REQ-SDK-201]
+    - id: TR-SDK-BSP-PANEL-MESSAGE-WAITING
+      from: STATE-SDK-BSP-PANEL-WAIT-READY
+      to: STATE-SDK-BSP-PANEL-WAIT-READY
+      on: EVT-SDK-BSP-PANEL-MESSAGE
+      effect: partial := false
+      requirements: [REQ-SDK-201]
+    - id: TR-SDK-BSP-PANEL-MESSAGE-RUNNING
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-MESSAGE
+      effect: partial := false
+      requirements: [REQ-SDK-201]
+    - id: TR-SDK-BSP-PANEL-TIMEOUT-WAITING
+      from: STATE-SDK-BSP-PANEL-WAIT-READY
+      to: STATE-SDK-BSP-PANEL-WAIT-READY
+      on: EVT-SDK-BSP-PANEL-TIMEOUT
+      guard: partial
+      effect: partial := false
+      requirements: [REQ-SDK-202]
+    - id: TR-SDK-BSP-PANEL-TIMEOUT-RUNNING
+      from: STATE-SDK-BSP-PANEL-RUNNING
+      to: STATE-SDK-BSP-PANEL-RUNNING
+      on: EVT-SDK-BSP-PANEL-TIMEOUT
+      guard: partial
+      effect: partial := false
+      requirements: [REQ-SDK-202]
+    invariants:
+    - id: INV-SDK-BSP-PANEL-RESET
+      requirements: [REQ-SDK-204, REQ-SDK-021]
+      expr: panelInReset == in_state(STATE-SDK-BSP-PANEL-RESET)
+      description: The panel is held in reset until the first start and during each start, and released otherwise.
+    - id: INV-SDK-BSP-PANEL-STARTING
+      requirements: [REQ-SDK-204, REQ-SDK-227]
+      expr: starting implies panelInReset
+      description: A start, also one that the link begins by itself, takes the panel through its reset.
+    - id: INV-SDK-BSP-PANEL-HOLDOFF
+      requirements: [REQ-SDK-203]
+      expr: holdoffDone implies in_state(STATE-SDK-BSP-PANEL-RUNNING)
+      description: The hold-off can only have elapsed after a READY message of the current start, so nothing is sent
+        to a panel that has not reported READY.
+    - id: INV-SDK-BSP-PANEL-RX-RESET
+      requirements: [REQ-SDK-202]
+      expr: partial implies not in_state(STATE-SDK-BSP-PANEL-RESET)
+      description: A partial message exists only while the host reads from a started panel; a start or a timeout
+        discards it.
+  - id: SM-SDK-BSP-PARTITION
+    name: Firmware partition update (host copy)
+    description: 'One host-copy partition written through emmc_map::PartitionWrite and host::emmc in the order of spec
+      08 section 7.8, together with the validity of its twin (spec 08 section 7.6).'
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-PART-IDLE
+    variables:
+    - name: headerValid
+      type: Boolean
+      initial: true
+    - name: twinValid
+      type: Boolean
+      initial: true
+    - name: written
+      type: Integer
+      initial: 0
+    states:
+    - id: STATE-SDK-BSP-PART-IDLE
+      name: Not being written
+      description: No update of this partition is open.
+      requirements: [REQ-SDK-218]
+    - id: STATE-SDK-BSP-PART-DATA
+      name: Data
+      description: Opened, header zeroed; whole-sector chunks are accepted in order.
+      requirements: [REQ-SDK-218]
+    - id: STATE-SDK-BSP-PART-TAIL
+      name: Tail
+      description: The last partial chunk was accepted; only the header may follow.
+      requirements: [REQ-SDK-218]
+    transitions:
+    - id: TR-SDK-BSP-PART-OPEN
+      from: STATE-SDK-BSP-PART-IDLE
+      to: STATE-SDK-BSP-PART-DATA
+      on: EVT-SDK-BSP-PART-OPEN
+      guard: twinValid or not headerValid
+      effect: headerValid := false; written := 0
+      requirements: [REQ-SDK-218, REQ-SDK-219]
+    - id: TR-SDK-BSP-PART-TWIN
+      from: STATE-SDK-BSP-PART-IDLE
+      to: STATE-SDK-BSP-PART-IDLE
+      on: EVT-SDK-BSP-PART-TWIN
+      guard: headerValid
+      effect: twinValid := not twinValid
+      requirements: [REQ-SDK-219]
+    - id: TR-SDK-BSP-PART-SECTORS
+      from: STATE-SDK-BSP-PART-DATA
+      to: STATE-SDK-BSP-PART-DATA
+      on: EVT-SDK-BSP-PART-SECTORS
+      effect: written := written + 1
+      requirements: [REQ-SDK-218]
+    - id: TR-SDK-BSP-PART-LAST
+      from: STATE-SDK-BSP-PART-DATA
+      to: STATE-SDK-BSP-PART-TAIL
+      on: EVT-SDK-BSP-PART-LAST
+      effect: written := written + 1
+      requirements: [REQ-SDK-218]
+    - id: TR-SDK-BSP-PART-FINISH-DATA
+      from: STATE-SDK-BSP-PART-DATA
+      to: STATE-SDK-BSP-PART-IDLE
+      on: EVT-SDK-BSP-PART-FINISH
+      guard: written > 0
+      effect: headerValid := true
+      requirements: [REQ-SDK-218]
+    - id: TR-SDK-BSP-PART-FINISH-TAIL
+      from: STATE-SDK-BSP-PART-TAIL
+      to: STATE-SDK-BSP-PART-IDLE
+      on: EVT-SDK-BSP-PART-FINISH
+      guard: written > 0
+      effect: headerValid := true
+      requirements: [REQ-SDK-218]
+    invariants:
+    - id: INV-SDK-BSP-PART-HEADER-LAST
+      requirements: [REQ-SDK-218]
+      expr: headerValid implies in_state(STATE-SDK-BSP-PART-IDLE)
+      description: While an update of the partition is open its header is invalid, so a power cut leaves no valid
+        header over partial data.
+    - id: INV-SDK-BSP-PART-ONE-HOST-COPY
+      requirements: [REQ-SDK-219, REQ-SDK-057]
+      expr: headerValid or twinValid
+      description: At every instant at least one host copy has a valid header.
+  - id: SM-SDK-BSP-MSC
+    name: Mass-storage medium
+    description: The medium state of usb_msc::Lun (present, ejected by START STOP UNIT).
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-MSC-PRESENT
+    variables:
+    - name: ejected
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-BSP-MSC-PRESENT
+      name: Medium present
+      description: Medium commands are served.
+      requirements: [REQ-SDK-221]
+    - id: STATE-SDK-BSP-MSC-EJECTED
+      name: Ejected
+      description: Medium commands fail with "medium not present".
+      requirements: [REQ-SDK-223]
+    transitions:
+    - id: TR-SDK-BSP-MSC-EJECT
+      from: STATE-SDK-BSP-MSC-PRESENT
+      to: STATE-SDK-BSP-MSC-EJECTED
+      on: EVT-SDK-BSP-MSC-EJECT
+      effect: ejected := true
+      requirements: [REQ-SDK-223]
+    - id: TR-SDK-BSP-MSC-LOAD
+      from: STATE-SDK-BSP-MSC-EJECTED
+      to: STATE-SDK-BSP-MSC-PRESENT
+      on: EVT-SDK-BSP-MSC-LOAD
+      effect: ejected := false
+      requirements: [REQ-SDK-223]
+    - id: TR-SDK-BSP-MSC-SERVE
+      from: STATE-SDK-BSP-MSC-PRESENT
+      to: STATE-SDK-BSP-MSC-PRESENT
+      on: EVT-SDK-BSP-MSC-MEDIUM-COMMAND
+      requirements: [REQ-SDK-221]
+    - id: TR-SDK-BSP-MSC-NOT-PRESENT
+      from: STATE-SDK-BSP-MSC-EJECTED
+      to: STATE-SDK-BSP-MSC-EJECTED
+      on: EVT-SDK-BSP-MSC-MEDIUM-COMMAND
+      requirements: [REQ-SDK-223]
+    invariants:
+    - id: INV-SDK-BSP-MSC-MEDIUM
+      requirements: [REQ-SDK-223]
+      expr: ejected == in_state(STATE-SDK-BSP-MSC-EJECTED)
+      description: Medium commands are refused exactly after an eject and until the next load.
+  - id: SM-SDK-BSP-USB
+    name: USB device configuration
+    description: The configuration state of usb::Device (configuration 0 or 1, the alternate setting of the audio
+      streaming interfaces), reset by a bus reset.
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-USB-UNCONFIGURED
+    variables:
+    - name: configuration
+      type: Integer
+      initial: 0
+    - name: altSet
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-BSP-USB-UNCONFIGURED
+      name: Unconfigured
+      description: Configuration 0 (after a bus reset or SET_CONFIGURATION 0).
+      requirements: [REQ-SDK-220]
+    - id: STATE-SDK-BSP-USB-CONFIGURED
+      name: Configured
+      description: Configuration 1 selected; the endpoints are enabled.
+      requirements: [REQ-SDK-220]
+    transitions:
+    - id: TR-SDK-BSP-USB-CONFIGURE
+      from: STATE-SDK-BSP-USB-UNCONFIGURED
+      to: STATE-SDK-BSP-USB-CONFIGURED
+      on: EVT-SDK-BSP-USB-CONFIGURE
+      effect: configuration := 1; altSet := false
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-RECONFIGURE
+      from: STATE-SDK-BSP-USB-CONFIGURED
+      to: STATE-SDK-BSP-USB-CONFIGURED
+      on: EVT-SDK-BSP-USB-CONFIGURE
+      effect: altSet := false
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-UNCONFIGURE
+      from: STATE-SDK-BSP-USB-CONFIGURED
+      to: STATE-SDK-BSP-USB-UNCONFIGURED
+      on: EVT-SDK-BSP-USB-UNCONFIGURE
+      effect: configuration := 0; altSet := false
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-STAY-UNCONFIGURED
+      from: STATE-SDK-BSP-USB-UNCONFIGURED
+      to: STATE-SDK-BSP-USB-UNCONFIGURED
+      on: EVT-SDK-BSP-USB-UNCONFIGURE
+      effect: altSet := false
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-RESET-CONFIGURED
+      from: STATE-SDK-BSP-USB-CONFIGURED
+      to: STATE-SDK-BSP-USB-UNCONFIGURED
+      on: EVT-SDK-BSP-USB-RESET
+      effect: configuration := 0; altSet := false
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-RESET-UNCONFIGURED
+      from: STATE-SDK-BSP-USB-UNCONFIGURED
+      to: STATE-SDK-BSP-USB-UNCONFIGURED
+      on: EVT-SDK-BSP-USB-RESET
+      effect: altSet := false
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-SET-ALT-CONFIGURED
+      from: STATE-SDK-BSP-USB-CONFIGURED
+      to: STATE-SDK-BSP-USB-CONFIGURED
+      on: EVT-SDK-BSP-USB-SET-ALT
+      effect: altSet := not altSet
+      requirements: [REQ-SDK-220]
+    - id: TR-SDK-BSP-USB-SET-ALT-UNCONFIGURED
+      from: STATE-SDK-BSP-USB-UNCONFIGURED
+      to: STATE-SDK-BSP-USB-UNCONFIGURED
+      on: EVT-SDK-BSP-USB-SET-ALT
+      effect: altSet := not altSet
+      requirements: [REQ-SDK-220]
+    invariants:
+    - id: INV-SDK-BSP-USB-CONFIGURATION
+      requirements: [REQ-SDK-220]
+      expr: (configuration == 1) == in_state(STATE-SDK-BSP-USB-CONFIGURED) and configuration >= 0 and configuration
+        <= 1
+      description: The device reports configuration 1 exactly when it is configured, and only 0 or 1.
+  - id: SM-SDK-BSP-SWITCH
+    name: One sampled switch
+    description: One switch of controls::SwitchTracker, sampled every 10 ms (spec 06 section 4.2); the hold count is
+      abstracted to the event that it reached the hold time.
+    owner: FU-SDK-BSP
+    initial: STATE-SDK-BSP-SW-RELEASED
+    variables:
+    - name: heldSent
+      type: Boolean
+      initial: false
+    states:
+    - id: STATE-SDK-BSP-SW-RELEASED
+      name: Released
+      description: The last sample showed the switch released.
+      requirements: [REQ-SDK-207]
+    - id: STATE-SDK-BSP-SW-PRESSED
+      name: Pressed
+      description: Pressed (Pressed sent), the hold time not yet reached.
+      requirements: [REQ-SDK-207]
+    - id: STATE-SDK-BSP-SW-HELD
+      name: Held
+      description: Pressed for the hold time (Held sent once).
+      requirements: [REQ-SDK-207]
+    transitions:
+    - id: TR-SDK-BSP-SW-PRESS
+      from: STATE-SDK-BSP-SW-RELEASED
+      to: STATE-SDK-BSP-SW-PRESSED
+      on: EVT-SDK-BSP-SW-DOWN
+      effect: heldSent := false
+      requirements: [REQ-SDK-207]
+    - id: TR-SDK-BSP-SW-HOLD
+      from: STATE-SDK-BSP-SW-PRESSED
+      to: STATE-SDK-BSP-SW-HELD
+      on: EVT-SDK-BSP-SW-HOLD
+      effect: heldSent := true
+      requirements: [REQ-SDK-207]
+    - id: TR-SDK-BSP-SW-RELEASE-SHORT
+      from: STATE-SDK-BSP-SW-PRESSED
+      to: STATE-SDK-BSP-SW-RELEASED
+      on: EVT-SDK-BSP-SW-UP
+      requirements: [REQ-SDK-207]
+    - id: TR-SDK-BSP-SW-RELEASE-LONG
+      from: STATE-SDK-BSP-SW-HELD
+      to: STATE-SDK-BSP-SW-RELEASED
+      on: EVT-SDK-BSP-SW-UP
+      requirements: [REQ-SDK-207]
+    invariants:
+    - id: INV-SDK-BSP-SW-HELD-ONCE
+      requirements: [REQ-SDK-207]
+      expr: (in_state(STATE-SDK-BSP-SW-HELD) implies heldSent) and (in_state(STATE-SDK-BSP-SW-PRESSED) implies not
+        heldSent)
+      description: Held is sent once per press, only after the hold time; a release from Pressed is a release without
+        hold.

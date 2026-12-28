@@ -1,0 +1,11 @@
+# Verification manifest: formal/ohl/slots.qnt (Quint), see tests/ohl.yml.
+spec: formal/ohl/slots.qnt
+properties:
+  # rxIntact, margin, inOrder, accounted, txSafe: the zero-copy slot protocol never parses a
+  # slot the DMA writes, never refills the slot it sends, loses no frame uncounted
+  # TRLC-LINKS: REQ-SDK-022
+  - rxIntact
+  - margin
+  - inOrder
+  - accounted
+  - txSafe

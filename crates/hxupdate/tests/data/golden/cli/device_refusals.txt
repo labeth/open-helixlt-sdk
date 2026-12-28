@@ -1,0 +1,35 @@
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+--- stderr
+hxupdate: This public version does not write to a real unit. The switch is there because this tool is not proven on real units, and a failed update can make one unusable. Whoever changes the source can build it back (WRITES_TO_A_UNIT in crates/hxupdate/src/usb.rs); then the risk is theirs.
+=====
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+--- stderr
+hxupdate: This public version does not write to a real unit. The switch is there because this tool is not proven on real units, and a failed update can make one unusable. Whoever changes the source can build it back (WRITES_TO_A_UNIT in crates/hxupdate/src/usb.rs); then the risk is theirs.
+=====
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+--- stderr
+hxupdate: This public version does not write to a real unit. The switch is there because this tool is not proven on real units, and a failed update can make one unusable. Whoever changes the source can build it back (WRITES_TO_A_UNIT in crates/hxupdate/src/usb.rs); then the risk is theirs.
+=====
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+--- stderr
+hxupdate: This public version does not write to a real unit. The switch is there because this tool is not proven on real units, and a failed update can make one unusable. Whoever changes the source can build it back (WRITES_TO_A_UNIT in crates/hxupdate/src/usb.rs); then the risk is theirs.
+=====
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+--- stderr
+hxupdate: This public version does not write to a real unit. The switch is there because this tool is not proven on real units, and a failed update can make one unusable. Whoever changes the source can build it back (WRITES_TO_A_UNIT in crates/hxupdate/src/usb.rs); then the risk is theirs.
+=====
+exit Some(2)
+--- stdout
+package <D>/new.hxf: archive SHA-256 cf66d88f60f864f9fd5ce3c3084b8b3a8ec178e9c7c41d4d2466a1fe69df2e98
+--- stderr
+hxupdate: This public version does not write to a real unit. The switch is there because this tool is not proven on real units, and a failed update can make one unusable. Whoever changes the source can build it back (WRITES_TO_A_UNIT in crates/hxupdate/src/usb.rs); then the risk is theirs.

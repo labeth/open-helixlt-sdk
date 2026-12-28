@@ -1,0 +1,4 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: --device needs --i-understand-the-risks (the protocol is not yet verified on a unit)

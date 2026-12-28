@@ -1,0 +1,196 @@
+schemaVersion: 3
+requirements:
+- id: REQ-SDK-300
+  title: Host template step report
+  text: When the host template starts, the SDK shall report the result of each bring-up step on the console in
+    the fixed step order, followed by the number of failed steps.
+  status: approved
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: functional
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - SM-SDK-TPL-HOST
+  - FLOW-SDK-TPL-HOST-BRINGUP
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: 'cargo xtask run (CI) runs the host template in the simulator, which exits with the
+    failure count; the machine SM-SDK-TPL-HOST (engquint) checks the step order and the failure count.'
+  notes: 'Steps and order: templates/host/README.md (start levels, LCD, M0 mailbox, panel LED blink, DSP link,
+    USB). The link-test and wwdt-test builds run one step only.'
+- id: REQ-SDK-301
+  title: Panel template sends READY first
+  text: While the panel template runs, the SDK shall send READY before any input event message.
+  status: approved
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: functional
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - SM-SDK-TPL-PANEL
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: 'The machine SM-SDK-TPL-PANEL (engquint) checks READY before any input event and the
+    bounded queue; cargo xtask panel-test checks the host side of the link in the simulator.'
+  notes: 'spec 06 sections 3.2, 4.1 and 4.2; templates/panel/README.md. Every message waits until the host''s ready
+    line grants it; input events follow READY in the order of occurrence (64-entry queue).'
+- id: REQ-SDK-302
+  title: Panel template applies LED commands
+  text: While the panel template runs, the SDK shall apply each LED command from the host to the LED it names.
+  status: approved
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: functional
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - SM-SDK-TPL-PANEL
+  verificationMethods:
+  - test
+  verificationCriteria: cargo xtask panel-test runs the host template's LED commands against the panel in the simulator.
+  notes: spec 06 sections 4.3 and 6 (twelve LEDs multiplexed in six slots on PWM1); templates/panel/README.md.
+- id: REQ-SDK-303
+  title: Bring-up probe is read-only
+  text: While the bring-up probe runs, the SDK shall leave every persistent memory of the board unaccessed.
+  status: approved
+  realizes:
+  - CAP-SDK-SAFETY
+  category: constraint
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - FLOW-SDK-TPL-PROBE-REPORT
+  verificationMethods:
+  - inspection
+  verificationCriteria: 'Inspection of templates/host/probe: no eMMC, SPIFI flash, OTP or EEPROM access, not even a
+    read (docs/bringup-probe.md section 2).'
+- id: REQ-SDK-304
+  title: Bring-up probe report on console and USB
+  text: While the bring-up probe runs, the SDK shall send over the USB bulk IN endpoint 0x81 the survey report that
+    it prints on the console.
+  status: approved
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: functional
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - FU-SDK-XTASK
+  - FLOW-SDK-TPL-PROBE-REPORT
+  verificationMethods:
+  - test
+  verificationCriteria: cargo xtask probe --sim compares the console report with the report read over USB/IP byte
+    for byte.
+  notes: docs/bringup-probe.md sections 1, 3 and 6.
+- id: REQ-SDK-305
+  title: No bring-up probe for a unit
+  text: If a build of the bring-up probe for a real unit is requested, then the SDK shall end it with the reason and
+    without an image.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: constraint
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - FU-SDK-XTASK
+  verificationMethods:
+  - test
+  verificationCriteria: xtask test there_is_no_probe_for_a_unit. The probe crate itself builds only with the feature
+    for the simulator.
+  notes: Stands until the points at the top of docs/bringup-probe.md are settled.
+- id: REQ-SDK-306
+  title: Only known outputs are driven
+  text: While software of the SDK runs, the SDK shall drive only pins that docs/driven-pins.txt names as outputs of that
+    chip on this board, with the source of that knowledge.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: constraint
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - FU-SDK-BSP
+  - FU-SDK-XTASK
+  verificationMethods:
+  - test
+  verificationCriteria: cargo xtask run, link-test and probe --sim run with the simulator's check of the driven pins
+    against the list; a pin that is missing, a guess or driven by the board fails them. Unit test start_levels
+    of pins.rs.
+  notes: A pin whose source is "not recorded" is driven in the simulator only; it has to be settled before a program
+    goes onto a unit.
+- id: REQ-SDK-307
+  title: No directory of the building computer in a program
+  text: The SDK shall build the firmware images of its templates and its command line tools without the name of the
+    home directory, of cargo's directory or of the folder of the checkouts in them.
+  status: verified
+  realizes:
+  - CAP-SDK-PROVENANCE
+  category: constraint
+  appliesTo:
+  - FU-SDK-XTASK
+  verificationMethods:
+  - test
+  verificationCriteria: Every cargo xtask build searches its images, and cargo xtask tools the tools, for the three
+    directories, and fails when one is found. Unit tests of places.rs.
+  notes: A plain cargo build of the tools does not do this. The host and panel templates bring rustc.sh, which does it
+    for a project that starts from one.
+- id: REQ-SDK-400
+  title: Host records keep update mode
+  text: If the package replaces the host records with an undeclared image, then the SDK shall refuse to build the
+    package unless its manifest is for the simulator only.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXPKG
+  - SM-SDK-PKG-CHECK
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: 'Test host_records_refused_without_baseline_or_declaration (hxpkg manifest); the machine
+    SM-SDK-PKG-CHECK (engquint) checks that a package for a unit is never accepted with replaced host records.'
+  notes: 'Records 0/1 hold the host firmware and with it update mode (spec 08 section 7.1); docs/bringup-probe.md
+    section 7 item 5, crates/hxpkg/README.md lint host-records.'
+- id: REQ-SDK-401
+  title: Package listing
+  text: When the developer inspects a package, the SDK shall print the header fields of every record of the package.
+  status: approved
+  realizes:
+  - CAP-SDK-PACKAGE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXPKG
+  - FLOW-SDK-PKG-INSPECT
+  verificationMethods:
+  - inspection
+  verificationCriteria: Inspection of hxpkg info on a synthetic package.
+  notes: 'crates/hxpkg/README.md, command hxpkg info: archive size, MD5 and package version, then per record the
+    index, kind, size, CRC-32, Fletcher pair and partition.'
+- id: REQ-SDK-420
+  title: Lint ratchet
+  text: If a crate exceeds its recorded finding count of a ratchet lint, then the SDK shall fail the static-analysis
+    gate.
+  status: approved
+  category: constraint
+  derived: true
+  derivedRationale: Derived from the repository's static-analysis policy (docs/static-analysis.md, The ratchet)
+    and the owner's rule of strict linters in CI; it protects the code base, not a capability a user of the SDK
+    sees.
+  appliesTo:
+  - FU-SDK-POLICY
+  verificationMethods:
+  - inspection
+  verificationCriteria: scripts/lint.sh runs scripts/lint-ratchet.py in CI; a raised count fails it (docs/static-analysis.md,
+    The ratchet).
+- id: REQ-SDK-422
+  title: Counterexamples become regression runs
+  text: If the model checker finds a counterexample to a formal model, then the SDK shall turn its trace into a
+    deterministic Quint run that reproduces it.
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - inspection
+  verificationCriteria: docs/formal-verification.md, Adding a specification item 3; formal/tools/itf2run.py.

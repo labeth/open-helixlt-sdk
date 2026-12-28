@@ -1,0 +1,69 @@
+schemaVersion: 3
+# Terms of the LPC4350 and panel MCU driver requirements (REQ-SDK-1xx): the events, states and conditions their
+# EARS clauses name. Behaviour events of the driver machines are in behavior-hal.yml.
+catalog:
+  events:
+  - id: EVT-HAL-HOST-CLOCKS
+    name: the firmware brings up the host clocks
+    definition: The host firmware calls the PLL1 bring-up (lpc43xx-hal clocks::init_pll1) with the core on the IRC.
+  - id: EVT-HAL-EMMC-INIT
+    name: the firmware initialises the eMMC
+    definition: The host firmware calls the eMMC bring-up (lpc43xx-hal sdmmc Emmc::init).
+  - id: EVT-HAL-USB-RESET
+    name: a USB bus reset occurs
+    definition: The USB0 device controller reports a bus reset (USBSTS URI).
+  - id: EVT-HAL-USB-SETUP
+    name: a SETUP packet arrives
+    definition: The USB0 device controller reports a SETUP packet on endpoint 0 (ENDPTSETUPSTAT bit 0).
+  - id: EVT-HAL-WWDT-BOOT
+    name: the chip starts after a watchdog reset
+    definition: The LPC4350 runs again after a reset that a watchdog time-out caused (WWDT MOD.WDTOF set).
+  - id: EVT-HAL-LCD-START
+    name: the firmware starts the LCD
+    definition: The host firmware calls the LCD start-up (lpc43xx-hal lcd Lcd::init).
+  - id: EVT-HAL-LCD-SWAP
+    name: the firmware swaps the frame buffer
+    definition: The host firmware requests another frame buffer address (lpc43xx-hal lcd Lcd::swap).
+  - id: EVT-HAL-LCD-OFF
+    name: the firmware switches the LCD off
+    definition: The host firmware calls the LCD power-down (lpc43xx-hal lcd Lcd::off).
+  - id: EVT-HAL-PANEL-CLOCKS
+    name: the panel firmware brings up its clocks
+    definition: The panel firmware calls the clock bring-up (lpc40xx-hal clocks::init_96mhz) with the core on the IRC.
+  - id: EVT-HAL-TOUCH-START
+    name: the panel firmware starts the touch controller
+    definition: The panel firmware calls the touch controller start-up (lpc40xx-hal qt2120 Qt2120::init).
+  - id: EVT-HAL-SWITCH-SAMPLE
+    name: a switch sample arrives
+    definition: The panel firmware passes one 10 ms sample of a switch level to the switch logic (lpc40xx-hal input
+      Switch::sample).
+  - id: EVT-HAL-LED-COMMAND
+    name: the panel firmware gives an LED command
+    definition: The panel firmware passes an LED command (index, mode, period, colour) to the LED logic (lpc40xx-hal
+      led_mux LedEngine::command).
+  conditions:
+  - id: CND-HAL-SD-CARD
+    name: a card answers an SD-only command
+    definition: During the eMMC bring-up, the card answers CMD8 with 0x1AA or CMD55, which only SD cards answer.
+  - id: CND-HAL-EMMC-DATA-FAIL
+    name: an eMMC data phase fails
+    definition: The data phase of an eMMC block read or write ends with a data error or a time-out.
+  - id: CND-HAL-USB-QUEUE-FULL
+    name: the endpoint transfer queue is full
+    definition: Every transfer descriptor of the queue of one endpoint direction holds a transfer that is not yet
+      retired.
+  - id: CND-HAL-MBX-NO-ROOM
+    name: the mailbox ring lacks room for the message
+    definition: The free bytes of the mailbox ring (one byte always stays free) are fewer than the padded message.
+  - id: CND-HAL-MBX-UNUSABLE
+    name: the mailbox block is unusable
+    definition: The mailbox block lacks its magic and layout version, its ring indices lie outside the ring, or a
+      message header does not fit the bytes the ring holds.
+  - id: CND-HAL-WWDT-TIMEOUT
+    name: the started watchdog times out
+    definition: The windowed watchdog runs and its counter reaches zero before the next feed sequence (no feed within
+      the time-out).
+  - id: CND-HAL-I2C-SILENT
+    name: the I2C bus stays silent past the poll budget
+    definition: The I2C0 interrupt flag SI (or the end of a STOP) does not show within the poll budget the driver
+      was given.

@@ -1,0 +1,29 @@
+[package]
+name = "hxupdate"
+publish = false
+description = "Helix LT USB update and recovery client (simulator first)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+hxpkg = { path = "../hxpkg" }
+clap = { version = "4.5", features = ["derive"] }
+nusb = "0.2"
+sha2 = "0.10"
+usbip = { path = "../../../open-helixlt-sim/crates/usbip" }
+
+[build-dependencies]
+# the wire digest (build.rs)
+sha2 = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+# signal handlers for device writes (src/signals.rs); already in Cargo.lock through nusb and clap
+libc = "0.2"
+
+[[test]]
+name = "sweep_run"
+harness = false
+
+[lints]
+workspace = true

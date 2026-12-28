@@ -1,0 +1,19 @@
+result: Ok("protocol id 0x04040401, info [10, 3, 1, 0, 2, 0, 3, 1, 0]\n") Err(Safety("cmd 2 not allowed in read-only mode")) closed true
+--- log
+target Model, access ReadOnly, open stream 0x1002 -> 0x03ef
+reply timeout 60 s, 6.300000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+> cmd 1 Hello [4 bytes] aa000001
+< Hello(67372033) [01040404]
+> cmd 3 Info [4 bytes] aa000003
+< Info([16, 3, 1, 0, 2, 0, 3, 1, 0]) [100000000300000001000000000000000200000000000000…(+12)]
+close: closed by both sides
+--- wire
+11 lines, sha256 9b07bcd8472f11469a212c2286c44d28b9a9217f7e22724438efd42be5b78fa9
+--- unit
+handled [1, 3]
+violations []
+errors []
+boot Normal { host: 0 }

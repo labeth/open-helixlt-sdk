@@ -1,0 +1,452 @@
+schemaVersion: 3
+# Requirements of the board support package (FU-SDK-BSP) beyond REQ-SDK-020..024: the behaviour crates/helixlt-bsp
+# implements from the open-helixlt specs and its README (module table, blocking table), each with its spec section.
+requirements:
+- id: REQ-SDK-200
+  title: DSP boot per spec 03
+  text: When the firmware boots a DSP, the SDK shall check the boot stream and send it to the DSP over SPI in the
+    sequence, bit order and timing of spec 03 section 3.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-DSP
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit tests of dsp_link: LSB-first boot framing, tag 0x3 half order, payload lengths and the
+    check of a synthetic stream; templates/dsp boots in the simulator with it (CTRL-SDK-SIM-TESTS).'
+- id: REQ-SDK-201
+  title: Panel link messages per spec 06
+  text: The SDK shall encode and decode the panel link messages READY, input event and LED command in the framing
+    of spec 06 sections 3.3 and 4.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests of panel_link check the READY bytes, round trips of every message, the refusal
+    of malformed messages and the draining of an oversize payload.
+- id: REQ-SDK-202
+  title: Panel read timeout resynchronises
+  text: If a panel link read times out, then the SDK shall discard the partial message and wait for the next message
+    without inverting its ready line again (spec 06 section 3.2).
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-PANEL
+  verificationMethods:
+  - analysis
+  verificationCriteria: 'Invariant INV-SDK-BSP-PANEL-RX-RESET of SM-SDK-BSP-PANEL (engquint); a unit test of the
+    receiver timeout is still to be written.'
+- id: REQ-SDK-227
+  title: Panel link out of step is started again
+  text: If the panel link is out of step, then the SDK shall start the panel again without waiting for it, but not
+    sooner than 2 s after the last start.
+  rationale: After a lost byte both sides wait for the other's ready line for ever (spec 06 section 3.2 names no
+    remedy), and a panel that starts again by itself begins a new handshake. The times are our own choice.
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-PANEL
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: The unit tests a_message_that_breaks_off_leaves_both_sides_waiting,
+    a_panel_that_starts_again_by_itself_is_noticed, a_panel_that_does_not_answer_is_noticed and
+    after_the_ready_of_a_started_peer_the_sides_agree; invariant INV-SDK-BSP-PANEL-STARTING of SM-SDK-BSP-PANEL
+    (engquint) that such a start goes through the reset.
+- id: REQ-SDK-528
+  title: Damaged lengths in a boot stream
+  text: If a DSP boot stream has damaged lengths, then the SDK shall refuse the stream.
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test dsp_link::tests::a_damaged_count_is_refused, with counts whose lengths wrap
+    in 32 bits.'
+  notes: 'AI approved: claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-203
+  title: Panel send rule
+  text: While the panel link is running, the SDK shall send a message to the panel only when the panel's ready line
+    grants it, no sooner than the hold-off after the READY message and no sooner than the minimum gap after the
+    previous message (spec 06 sections 2.3 and 3.2).
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-PANEL
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: 'The unit test handshake_one_message_per_edge checks the ready-line rule; invariant
+    INV-SDK-BSP-PANEL-HOLDOFF of SM-SDK-BSP-PANEL (engquint) the hold-off; the unit test
+    a_wrap_of_the_clock_holds_no_message_back the hold-off of 0.5 s and the minimum gap.'
+- id: REQ-SDK-204
+  title: Panel start per spec 06
+  text: When the firmware starts the panel, the SDK shall hold the panel in reset, release it with the host ready
+    line high and wait for its READY message (spec 06 section 2.3).
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-PANEL
+  verificationMethods:
+  - analysis
+  verificationCriteria: Invariant INV-SDK-BSP-PANEL-RESET of SM-SDK-BSP-PANEL (engquint); the start sequence runs
+    against the panel model in the simulator.
+- id: REQ-SDK-205
+  title: Panel reprogramming through the ROM bootloader
+  text: When the firmware reprograms the panel, the SDK shall program the image through the panel MCU's ROM bootloader
+    per spec 06 section 2.4, start the panel again and check the version it reports.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - FLOW-SDK-BSP-PANEL-LINK
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests of panel_isp UU-encode the data lines and program an image through a model of the
+    ROM bootloader; the reply matcher test accepts interleaved echoes.
+- id: REQ-SDK-206
+  title: Panel image checks before programming
+  text: If the panel image fails its checks, then the SDK shall refuse to program it before any byte reaches the panel
+    bootloader (spec 06 section 2.1).
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test image_checks refuses a wrong magic, size, checksum, reported version and every
+    code-read-protection pattern.
+- id: REQ-SDK-207
+  title: Switch events per spec 06
+  text: When a switch changes state, the SDK shall report pressed, released, released-without-hold and held events
+    in the encoding of spec 06 section 4.2.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-SWITCH
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: The unit test short_and_long_press checks the event sequence of a short and a long press;
+    invariants of SM-SDK-BSP-SWITCH (engquint).
+- id: REQ-SDK-208
+  title: Host switch scan per spec 10
+  text: The SDK shall read the host switches through the multiplexer select and the sense lines of spec 10 section
+    3.4, waiting the settle time after each select.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests of host::switches check the decoding of the sense levels and the pull-ups and GPIO
+    bits of the sense and select lines.
+- id: REQ-SDK-209
+  title: Expression pedal scaling per spec 10
+  text: The SDK shall turn each expression pedal reading into a position with the calibration, dead band, polarity
+    and taper of spec 10 section 3.2 and into a MIDI CC value.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test scaling_follows_spec_10_3_2 checks positions and CC values against spec 10
+    section 3.2.
+- id: REQ-SDK-210
+  title: Expression pedal calibration per spec 10
+  text: The SDK shall calibrate an expression pedal from a sweep with the 4-sample running average of spec 10 section
+    3.3 and read the stored calibration from the global settings of spec 11 section 3.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests calibration_sweep_uses_4_sample_average and settings_ids_follow_spec_11.
+- id: REQ-SDK-211
+  title: MIDI DIN port per spec 10
+  text: The SDK shall provide the MIDI DIN port on UART1 at 31 250 baud 8N1 (spec 10 section 2.1).
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test divisor_from_table checks the UART1 divisor of the board table.
+- id: REQ-SDK-212
+  title: Non-blocking UART queues
+  text: The SDK shall queue panel link and MIDI messages whole and move them to the UARTs from the UART interrupts,
+    so that no call waits for the line.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit tests whole_messages_or_nothing and spsc_ring_across_threads; Kani proof
+    proof_spsc_indices (no lost, reordered or out-of-range bytes).
+- id: REQ-SDK-213
+  title: Full transmit queue refuses whole messages
+  text: If a UART message exceeds the room of its transmit queue, then the SDK shall refuse the whole message and count it
+    without waiting.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test whole_messages_or_nothing refuses a message that does not fit and counts it.
+- id: REQ-SDK-214
+  title: eMMC write policy
+  text: If the write policy forbids an eMMC write, then the SDK shall refuse the write without touching the
+    device.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-BOARD
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests write_policy, usb_window and firmware_partition_policy check every policy against
+    the sector map.
+- id: REQ-SDK-215
+  title: eMMC bring-up per spec 09
+  text: When the firmware starts the eMMC, the SDK shall bring the card up per spec 09 section 1 with a read-only
+    write policy.
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-BOARD
+  verificationMethods:
+  - test
+  verificationCriteria: The bring-up runs against the simulator's eMMC model (CTRL-SDK-SIM-TESTS); no host test.
+- id: REQ-SDK-216
+  title: Record images read only from valid partitions
+  text: The SDK shall give the firmware read access to the eMMC sectors and read a package record's image from its
+    partition only when the partition header is valid and the image fits the caller's buffer (spec 09 section 2.1).
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - inspection
+  verificationCriteria: Inspection of host::emmc read_record (header check with PartitionHeader::is_valid); the
+    header validity rule has the unit test startup.
+- id: REQ-SDK-217
+  title: Start-up partition check per spec 09
+  text: When the firmware checks the partitions at start-up, the SDK shall report the first invalid header or version
+    mismatch of the 16 firmware partitions as the reason to enter update mode (spec 09 section 2.1, spec 02 section
+    4.3).
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-BOARD
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test startup checks the valid, invalid and version-mismatch outcomes.
+- id: REQ-SDK-218
+  title: Partition update order per spec 08
+  text: While a firmware partition is being updated, the SDK shall keep its header zeroed, accept image data only
+    in order within the partition's writable space and write the header last, only for exactly the bytes written
+    and with their CRC-32 (spec 08 section 7.8).
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-PARTITION
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: The unit test partition_write_order checks the order, the bounds and the header rules;
+    invariant INV-SDK-BSP-PART-HEADER-LAST of SM-SDK-BSP-PARTITION (engquint).
+- id: REQ-SDK-219
+  title: Twin rule for the host copies
+  text: If the twin host copy fails its check, then the SDK shall refuse to open the host copy partition for writing
+    unless that copy is itself found invalid by its storage header, storage CRC or host image checks (spec 08 section 7.6).
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-PARTITION
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: The unit test twin_rule_table covers every pair of copy states, copy_states_with_contents how
+    a state is found; invariant INV-SDK-BSP-PART-ONE-HOST-COPY of SM-SDK-BSP-PARTITION (engquint).
+- id: REQ-SDK-220
+  title: USB device requests per spec 08
+  text: When the USB host sends a control request, the SDK shall answer the standard requests and the UAC2 clock and
+    HID requests with the descriptors and values of spec 08 sections 1 to 4 and stall every other request.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-USB
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: Unit tests config_lengths, enumeration and serial; invariant INV-SDK-BSP-USB-CONFIGURATION
+    of SM-SDK-BSP-USB (engquint).
+- id: REQ-SDK-221
+  title: USB mass-storage drive
+  text: The SDK shall present a block device to a USB host as a removable disk over the USB mass storage Bulk-Only
+    Transport with the SCSI commands a PC needs.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests capacity_read_write_bounds and read_only_inquiry_eject.
+- id: REQ-SDK-222
+  title: Mass-storage range check
+  text: If a mass-storage command addresses a block outside the drive, then the SDK shall refuse it with a sense
+    code before any device access.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: The unit tests capacity_read_write_bounds and usb_window refuse every range that leaves the
+    drive or its eMMC window.
+- id: REQ-SDK-223
+  title: Ejected drive reports no medium
+  text: When the USB host ejects the drive, the SDK shall report the medium as not present to every medium command
+    until the host loads it again.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-MSC
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: The unit test read_only_inquiry_eject; invariant INV-SDK-BSP-MSC-MEDIUM of SM-SDK-BSP-MSC
+    (engquint).
+- id: REQ-SDK-224
+  title: Display start per spec 07
+  text: When the firmware starts the display, the SDK shall drive the LCD from the given frame buffer with the timing
+    of spec 07 section 1.2 and switch the display power on.
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-BOARD
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test lcd_fields checks the LCD register values from the board table; the LCD start
+    runs in the simulator.
+- id: REQ-SDK-225
+  title: LCD test pattern
+  text: The SDK shall provide an LCD test pattern in the frame-buffer pixel format of spec 07 section 1.3.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  verificationCriteria: The unit test corners_and_bars checks the pattern's corners and colour bars.
+- id: REQ-SDK-226
+  title: Board pins and console at start
+  text: When the firmware takes the board, the SDK shall configure every board pin per the pin map with each output
+    at its start level before its direction and function, and start the console on USART2 and a 1 MHz time base
+    (spec 02 sections 7 and 8).
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  - SM-SDK-BSP-BOARD
+  verificationMethods:
+  - test
+  verificationCriteria: Unit tests of pins (no pin assigned twice, input buffers, SFS offsets), of the start levels, and
+    of the order of the writes for every pin (level, direction, function); the board starts in the simulator.
+- id: REQ-SDK-540
+  title: The DSP link goes on for any length of time
+  text: While the DSP link is up, the SDK shall take every received frame for any length of time.
+  notes: 'At 2490 frames a second a 32-bit count of slots is full after 20 days. The counts go round before that, by a
+    multiple of the number of slots, which need not be a power of two: the slot of a count stays the same. Before, no
+    frame was taken any more from then on, and the watchdog started both DSPs again. AI approved: claude-opus-5-6
+    2026-12-25'
+  status: approved
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - test
+  - analysis
+  verificationCriteria: The model of both rings (the_rings_go_on_when_their_counts_go_round) starts 100 rounds before the
+    end of the counts and goes on beyond it; the Kani proofs of the slot windows take every count for 4, 6 and 8 slots.

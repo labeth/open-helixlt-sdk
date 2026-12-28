@@ -1,0 +1,232 @@
+exit Some(0)
+--- stdout
+Helix LT USB update and recovery client
+
+Usage: hxupdate <COMMAND>
+
+Commands:
+  recovery             Print the recovery instructions
+  inspect              Read-only queries (cmds 1, 3, 4): protocol id, partition states
+  update               Write a package (simulator by default)
+  emmc-compare         Record the late-call count of a finished firmware-simulator run (its log's final `timing:` line) for that run's archive. Record a power-cut sweep against the firmware simulator from the logs of all its simulator runs (the sweep itself is driven by a script around `helixlt-sim --emmc-cut-after-writes` / `--emmc`). Compare two raw eMMC images (parent, after a power-cut run's recovery) outside the written partitions; prints `untouched=OK` or `untouched=N` and the differing partitions
+  image-check          Check that a raw eMMC image holds every record of PACKAGE exactly as the unit stores it (host side; replaces a cmd 4 query, as hxupdate asks cmd 4 only once an update has begun)
+  cut-plan             Print the cut plan a firmware-simulator power-cut sweep of PACKAGE must cover
+  attest-sweep         Record a power-cut sweep against the firmware simulator. It must cover every item of the package's cut plan (`cut-plan`); the harness writes one results line per cut: `DESC recovered=true|false sim-log=PATH sim-log=PATH [update-log=PATH ...]`; with `--plan logcut` also `LOGCUT-DESC kind=logcut parent-log=… parent-update-log=… write-log=… base-image=… cut=… sim-log=… update-log=… final-image=… recovered=…` (crates/hxupdate/PROTOCOL.md §4)
+  attest-field-update  Record field evidence that a known vendor host image (records 0/1 of PACKAGE) runs a working update service: a real update on a unit, documented where --source says. Only for host images in the known-sites file; it lets this tool put the unit's own firmware back over ours (still with --owner-decides-host-install)
+  attest-timing        
+  sweep-run            Drive a log-cut power-cut sweep against the firmware simulator (docs/sweep-run.md)
+  help                 Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Print the recovery instructions
+
+Usage: hxupdate recovery
+
+Options:
+  -h, --help  Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Read-only queries (cmds 1, 3, 4): protocol id, partition states
+
+Usage: hxupdate inspect [OPTIONS]
+
+Options:
+      --simulator                    Built-in simulator (default): the reference unit behind the simulator's USB/IP stack
+      --usbip <ADDR>                 External simulator exported over USB/IP at this address (e.g. 127.0.0.1:3240)
+      --busid <BUSID>                [default: 1-1]
+      --device                       A physical unit. Needs --i-understand-the-risks
+      --i-understand-the-risks       
+      --log <LOG>                    Message log file (required with --device for update)
+      --service-port <SERVICE_PORT>  Unit stream port of the update service (default 0x03EF, spec 08 §6.1, §7.2)
+      --client-port <CLIENT_PORT>    Host stream port (default: a fresh one per session)
+      --reply-timeout <SECS>         Seconds (wall clock) to wait for the unit's answer to a request before closing the stream and giving up (default: 30 for --device, 1800 for a simulator)
+      --wait-for-rescue <SECS>       With --device: wait at most this long for the unit's rescue image, which offers its USB service for 60 s after power-on only. Start the command, then switch the unit off and on
+      --sim-log <SIM_LOG>            With --usbip: the simulator's log of the booted unit. After the session the log (--log) gets `sim-log: bytes=N sha256=H` of that log as it was then, which binds the session to that boot for `attest-sweep` (`boot-inspect=`)
+      --build-of <PACKAGE>           Say whether the unit runs, and holds in record 0, the rescue image of this package. The exit status is 1 if that is not shown. It is a check only: the way back never depends on it
+  -h, --help                         Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Write a package (simulator by default)
+
+Usage: hxupdate update [OPTIONS] <PACKAGE>
+
+Arguments:
+  <PACKAGE>  
+
+Options:
+      --simulator
+          Built-in simulator (default): the reference unit behind the simulator's USB/IP stack
+      --usbip <ADDR>
+          External simulator exported over USB/IP at this address (e.g. 127.0.0.1:3240)
+      --busid <BUSID>
+          [default: 1-1]
+      --device
+          A physical unit. Needs --i-understand-the-risks
+      --i-understand-the-risks
+          
+      --log <LOG>
+          Message log file (required with --device for update)
+      --service-port <SERVICE_PORT>
+          Unit stream port of the update service (default 0x03EF, spec 08 §6.1, §7.2)
+      --client-port <CLIENT_PORT>
+          Host stream port (default: a fresh one per session)
+      --reply-timeout <SECS>
+          Seconds (wall clock) to wait for the unit's answer to a request before closing the stream and giving up (default: 30 for --device, 1800 for a simulator)
+      --wait-for-rescue <SECS>
+          With --device: wait at most this long for the unit's rescue image, which offers its USB service for 60 s after power-on only. Start the command, then switch the unit off and on
+      --baseline <BASELINE>
+          Package the unit runs now (record 3 comparison, panel version, simulator start state). Not needed for a unit with the rescue image, which reports itself what it runs
+      --unit-panel-version <UNIT_PANEL_VERSION>
+          Panel version word the unit reports (default: from the baseline's record 3)
+      --force-record3
+          Allow a changed record 3 (panel firmware)
+      --sweep
+          Built-in simulator: cut power before every request and inside every chunk
+      --loader <LOADER>
+          Built-in simulator: how the unit's start-up loader picks a host copy [default: fallback] [possible values: fallback, fallback-crc, record0-only]
+      --runs <RUNS>
+          Record of simulator runs (default: $XDG_STATE_HOME/hxupdate/runs.txt)
+      --known-sites <FILE>
+          Device only, and required there: the known-sites file the simulator runs were recorded with (docs/known-sites.md)
+      --no-reset
+          Do not send cmd 10 (the unit stays in update mode instead of resetting). With --device this is so without the option
+      --end-command
+          Device only: the unit shows its normal screen, so end with cmd 10, which resets it. Without it you switch the unit off and on after the update. Never sent when the unit shows a sign of update mode: there it damaged a host copy in the simulator
+      --sim-fast
+          Simulator only: skip the pre-select cmd 4 for data records (faster). Refused with --device; such runs never qualify a package for a unit
+      --send-host-records
+          Simulator only: also write records 0/1 (the host firmware). Off by default: they are not sent, and the unit's host copies must already carry the package's version
+      --rescue-unit
+          Simulator only: the simulated unit runs the rescue image, which has its own order for records 0/1 (they are sent if the package has them). A physical unit says so itself, by its USB identity. With --sweep the run is recorded as `rescue-reference`
+      --record0-first
+          Simulator only, with --usbip and --send-host-records: record 0 before record 1, the order that the client does not choose for a unit with the maker's firmware. Such a run is not recorded
+      --owner-decides-host-install
+          Device only: the owner's explicit decision to replace records 0/1 (the host firmware and with it update mode). The gate also requires the host image's service evidence. When the package has the same records 0/1 as the baseline, only a damaged copy is written
+      --service-under-test <PKG>
+          With --usbip: this run tests the update service of the host image in package PKG (running in the simulator in update mode); on success it is recorded as that image's evidence (`service-full`)
+      --reduced-inspect
+          Simulator only: before cmd 2 query cmd 4 only for partitions 0, 1 and the records written (recorded as `inspect=reduced`; such runs qualify only in vendor-representative sweeps). Device writes always query all 16
+      --sim-cut <DESC>
+          Simulator power-cut harness: stop at this cut point (a `cut-plan` descriptor), print `SIM-CUT <desc>` and exit with status 3; the harness then cuts the simulator's power
+      --sim-log <SIM_LOG>
+          With --usbip: the simulator's log so far, for its timing mode. Only runs in the reference mode (`--exact`) can qualify a package for a unit
+  -h, --help
+          Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Record the late-call count of a finished firmware-simulator run (its log's final `timing:` line) for that run's archive. Record a power-cut sweep against the firmware simulator from the logs of all its simulator runs (the sweep itself is driven by a script around `helixlt-sim --emmc-cut-after-writes` / `--emmc`). Compare two raw eMMC images (parent, after a power-cut run's recovery) outside the written partitions; prints `untouched=OK` or `untouched=N` and the differing partitions
+
+Usage: hxupdate emmc-compare [OPTIONS] <PARENT> <RESULT>
+
+Arguments:
+  <PARENT>  
+  <RESULT>  
+
+Options:
+      --written <WRITTEN>  Partitions (record indices) the update wrote, comma-separated
+  -h, --help               Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Check that a raw eMMC image holds every record of PACKAGE exactly as the unit stores it (host side; replaces a cmd 4 query, as hxupdate asks cmd 4 only once an update has begun)
+
+Usage: hxupdate image-check <IMAGE> <PACKAGE>
+
+Arguments:
+  <IMAGE>    
+  <PACKAGE>  
+
+Options:
+  -h, --help  Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Print the cut plan a firmware-simulator power-cut sweep of PACKAGE must cover
+
+Usage: hxupdate cut-plan [OPTIONS] <PACKAGE>
+
+Arguments:
+  <PACKAGE>  
+
+Options:
+      --with-host             The sweep also writes records 0/1 (a host-service test; full plan only)
+      --kind <KIND>           `full` (per archive, our own update service) or `vendor-representative` (the vendor's update mode; about 15 cuts on a subset package) [default: full]
+      --from-write-log <LOG>  Derive the log-cut plan from this eMMC write log of one complete update of PACKAGE (`helixlt-sim run --emmc-write-log`): the stage points, then one `logcut:RECORD:ROLE:TEAR:at=N[:seed=S]` line per cut for `helixlt-sim emmc-cut`, then one `# dropped ITEM: same cut image as ITEM` comment per tear left out because it gives the same image as an earlier tear of its write
+      --base-image <IMG>      With --from-write-log (required): the image the logged run started from (its SHA-256 must be the log's base); the sectors' old contents come from it
+      --tears <TEARS>         With --from-write-log: the tear modes per cut write, comma-separated (old, new, erased, erased-ff, partial@N, partial-old@N, garbage, unreadable). The gate's plan uses the default, or `rescue` for a sweep in which an image of ours writes or is installed [default: old,new,erased,partial@4,partial@8,partial@12,partial@16,partial@24,partial@256,garbage]
+      --density <DENSITY>     With --from-write-log: `sample` (the gate's rule: first, middle, last data write per record; the end writes all up to 80, else five windows of 16 contiguous ones), `every` (every data write and end write), or `random:K` (the sample plus K seeded data writes per record and K seeded end writes) [default: sample]
+  -h, --help                  Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Record a power-cut sweep against the firmware simulator. It must cover every item of the package's cut plan (`cut-plan`); the harness writes one results line per cut: `DESC recovered=true|false sim-log=PATH sim-log=PATH [update-log=PATH ...]`; with `--plan logcut` also `LOGCUT-DESC kind=logcut parent-log=… parent-update-log=… write-log=… base-image=… cut=… sim-log=… update-log=… final-image=… recovered=…` (crates/hxupdate/PROTOCOL.md §4)
+
+Usage: hxupdate attest-sweep [OPTIONS] --results <RESULTS> --sim-repo <SIM_REPO> --known-sites <FILE> <PACKAGE>
+
+Arguments:
+  <PACKAGE>  
+
+Options:
+      --results <RESULTS>         
+      --service-under-test <PKG>  The sweep tested the update service of the host image in this package (it wrote PACKAGE, records 0/1 included): recorded as that image's `service-sweep` evidence, and with `--plan logcut` as PACKAGE's `way-back-sweep` too, with the records in the order written
+      --install-by <PKG>          The sweep installed PACKAGE (record 0 alone, a host image of ours) through the vendor firmware of the complete package PKG: recorded as PACKAGE's `install-sweep` evidence. Needs `--plan logcut`: records 0/1 of the image its runs started from must be PKG's
+      --undone                    With --install-by: every recovery wrote PKG back instead of completing the install: recorded as PACKAGE's `install-undo-sweep`
+      --started-by <PKG>          The maker's firmware wrote PACKAGE after the rescue image in record 0 of this package had started it (way back b): recorded as PACKAGE's `maker-way-back-sweep`. Needs `--plan logcut`
+      --self-update-by <PKG>      The rescue image in record 0 of this package wrote PACKAGE, another one, over itself: recorded as PACKAGE's `self-update-sweep`, which is no evidence for a unit with the maker's firmware. Needs `--plan logcut`
+      --plan <PLAN>               Plan kind: `full`, `vendor-representative` (needs --vendor-host) or `logcut` (cuts from a write log; with --service-under-test or --vendor-host as for the other two) [default: full]
+      --vendor-host <PKG>         With `--plan vendor-representative`: the package whose record 0 is the vendor host image whose update mode the simulated unit ran (the evidence is keyed by it)
+      --sim-repo <SIM_REPO>       The simulator's git repository: the commit its logs name must descend from the gate's minimum simulator commit
+      --known-sites <FILE>        The known-sites file (docs/known-sites.md): what the gate has to know about the unit's firmware. The same file is needed to write to a unit
+      --runs <RUNS>               
+      --no-dsp-evidence <PATH>    Where the equivalence of recoveries without the DSPs (`run-config: dsp=off`, FS6+FS12 held) is shown; required when a restart or recovery log ran without them, and recorded as `nodsp=PATH`
+      --allow-changed <FILE>      With `--plan logcut`: sector ranges a final image may change besides the records and the parent run's own changes (one `0xFIRST[-0xLAST]` per line, `#` comments). Recorded as `allow=SHA256` of the file; every such change is printed
+  -h, --help                      Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Record field evidence that a known vendor host image (records 0/1 of PACKAGE) runs a working update service: a real update on a unit, documented where --source says. Only for host images in the known-sites file; it lets this tool put the unit's own firmware back over ours (still with --owner-decides-host-install)
+
+Usage: hxupdate attest-field-update [OPTIONS] --source <SOURCE> --known-sites <FILE> <PACKAGE>
+
+Arguments:
+  <PACKAGE>  
+
+Options:
+      --source <SOURCE>     Where the update is documented, one token (e.g. notes/update.md#capture-1)
+      --known-sites <FILE>  The known-sites file (docs/known-sites.md), which names the host image
+      --runs <RUNS>         
+  -h, --help                Print help
+--- stderr
+=====
+exit Some(0)
+--- stdout
+Usage: hxupdate attest-timing [OPTIONS] --sim-log <SIM_LOG> --sim-repo <SIM_REPO> --known-sites <FILE> <PACKAGE>
+
+Arguments:
+  <PACKAGE>  
+
+Options:
+      --sim-log <SIM_LOG>        The simulator's log (stderr) of the run
+      --snapshot <SNAPSHOT>      The run started from this snapshot file (`--load-snapshot`); with --parent-log
+      --parent-log <PARENT_LOG>  The log of the run from power-on that saved --snapshot (same simulator, --exact)
+      --sim-repo <SIM_REPO>      The simulator's git repository: the commit its logs name must descend from the gate's minimum simulator commit
+      --known-sites <FILE>       The known-sites file (docs/known-sites.md): what the gate has to know about the unit's firmware. The same file is needed to write to a unit
+      --runs <RUNS>              
+  -h, --help                     Print help
+--- stderr

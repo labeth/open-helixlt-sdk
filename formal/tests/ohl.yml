@@ -1,0 +1,20 @@
+# Verification manifest: formal/ohl/ohl.qnt (Quint), read by the engineering model (each
+# TRLC-LINKS line names the requirements a property verifies). Results: formal/check.sh writes
+# formal/test-results/formal.json. Method: analysis (formal verification, Quint 0.34.0:
+# random simulation, exhaustive TLC of small instances, Apalache bounded).
+spec: formal/ohl/ohl.qnt
+properties:
+  # inOrderNoDup, ackedImpliesDelivered, progressFair: exactly-once, in-order delivery
+  # TRLC-LINKS: REQ-SDK-022
+  - inOrderNoDup
+  - ackedImpliesDelivered
+  - progressFair
+  # creditsBounded: flow control in both directions
+  # TRLC-LINKS: REQ-SDK-023
+  - creditsBounded
+  # watchdogSound, watchdogDetects, watchdogFiresFair, noSpuriousReset: detection and recovery
+  # TRLC-LINKS: REQ-SDK-024
+  - watchdogSound
+  - watchdogDetects
+  - watchdogFiresFair
+  - noSpuriousReset

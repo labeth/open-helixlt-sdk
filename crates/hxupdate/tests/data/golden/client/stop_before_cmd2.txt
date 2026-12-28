@@ -1,0 +1,22 @@
+result: Err(Stopped("nothing was written. The unit may show that the update failed: power-cycle it. If it does not start normally: To recover: switch the unit off, hold footswitches 6 and 12 while switching it on (update mode), install the whole package with the command that `hxupdate update` showed before the write, and switch the unit off and on after the tool reports success. If the footswitches are ignored once, switch off and hold them again."))
+--- log
+target Model, access ReadWrite, open stream 0x1001 -> 0x03ef
+reply timeout 60 s, 6.300000000000001 us per byte for cmds 4, 5, 9
+> select service 3: 000000000100000003
+> service frame: 000000000400000048580000
+< frame type 0 svc 3 body 4858
+package: sha256=10352bb623c37295ea6d07c7c2c3be5f775d6e9d3ce4fe8594f274f50c5c7ee8
+> cmd 1 Hello [4 bytes] aa000001
+< Hello(67372033) [01040404]
+> cmd 3 Info [4 bytes] aa000003
+< Info([16, 3, 1, 0, 2, 0, 3, 1, 0]) [100000000300000001000000000000000200000000000000…(+12)]
+stopped on request, nothing written; closing the stream
+close: closed by both sides
+pipe: repeats=0 trailing=0 foreign=0
+--- wire
+11 lines, sha256 3380a9bb89e999fc86c0c3a69d80acb79a948a83fb4e2fa32100faf5a74b2c8e
+--- unit
+handled [1, 3]
+violations []
+errors []
+boot Normal { host: 0 }

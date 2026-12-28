@@ -1,0 +1,6 @@
+# Verification manifest: formal/update/gate.qnt (Quint), see tests/ohl.yml.
+spec: formal/update/gate.qnt
+properties:
+  # gateSound and the gateTests runs: only exact, 0-late, non-sim-fast runs qualify
+  # TRLC-LINKS: REQ-SDK-052
+  - gateSound

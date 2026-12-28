@@ -1,0 +1,12 @@
+# SYSCON corrections, LPC178x/177x (UM10470 chapter 3).
+SYSCON:
+  _modify:
+    # Same register names as the LPC408x crate (UM10470 Table 8 calls them PLL0/PLL1 control,
+    # configuration, status and feed: PLLCON0:1, PLLCFG0:1, PLLSTAT0:1, PLLFEED0:1).
+    "PLL%sCON": {name: "PLLCON%s"}
+    "PLL%sCFG": {name: "PLLCFG%s"}
+    "PLL%sSTAT": {name: "PLLSTAT%s"}
+    "PLL%sFEED": {name: "PLLFEED%s"}
+    # Reset values, UM10470 Table 8 (system control register overview).
+    CCLKSEL: {resetValue: 0x01}
+    PCLKSEL: {resetValue: 0x04}

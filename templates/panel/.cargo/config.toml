@@ -1,0 +1,9 @@
+[build]
+# leaves your directories out of the programs; needs a POSIX shell
+rustc-wrapper = "./rustc.sh"
+# The default family (lpc407x) is a Cortex-M4 that may lack the FPU (LPC4074, UM10562 §1.2), so
+# the soft-float target. For `--features lpc178x` use `--target thumbv7m-none-eabi`.
+target = "thumbv7em-none-eabi"
+
+[target.'cfg(all(target_arch = "arm", target_os = "none"))']
+rustflags = ["-C", "link-arg=-Tlink.x"]

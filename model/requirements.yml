@@ -1,0 +1,370 @@
+schemaVersion: 3
+lintRun:
+  id: helixlt-sdk-requirements
+  mode: strict
+  catalogRef: ./catalog.yml
+requirements:
+- id: REQ-SDK-001
+  title: PACs from public SVD
+  text: The SDK shall generate the register-access crates with svd2rust from NXP's public SVD files and record every
+    correction to them with its user-manual citation.
+  status: verified
+  realizes:
+  - CAP-SDK-CHIP-ACCESS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-PAC
+  - FU-SDK-LPC40XX-PAC
+  verificationMethods:
+  - inspection
+  - test
+  verificationCriteria: Regeneration from the SVD plus the recorded patches reproduces the committed crates; each
+    patch cites a manual section.
+- id: REQ-SDK-002
+  title: Both host cores
+  text: The SDK shall provide register access for the LPC4350 from the Cortex-M4 and the Cortex-M0 views.
+  status: verified
+  realizes:
+  - CAP-SDK-CHIP-ACCESS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-PAC
+  verificationMethods: &id001
+  - test
+  verificationCriteria: Both views build for their targets; a template uses each.
+- id: REQ-SDK-003
+  title: DSP register definitions from one table
+  text: The SDK shall generate the ADSP-2146x register definitions for C and assembly from one table citing the
+    hardware reference.
+  status: verified
+  realizes:
+  - CAP-SDK-CHIP-ACCESS
+  category: functional
+  appliesTo:
+  - FU-SDK-ADSP-DEFS
+  verificationMethods:
+  - inspection
+  - test
+  verificationCriteria: Generated headers assemble and compile with the open toolchain; values match the hardware
+    reference tables.
+- id: REQ-SDK-010
+  title: Drivers for the board's peripherals
+  text: The SDK shall provide drivers for the clocks, pins, GPIO, UART, SSP, GPDMA, SD/MMC, LCD, I2S, USB device,
+    timers, ADC, watchdog and inter-core mailbox of the LPC4350 and for the clocks, pins, GPIO, UART, I2C, PWM and
+    SysTick delay of the panel MCU that the board uses.
+  status: verified
+  realizes:
+  - CAP-SDK-DRIVERS
+  category: functional
+  appliesTo:
+  - FU-SDK-LPC43XX-HAL
+  - FU-SDK-LPC40XX-HAL
+  verificationMethods: *id001
+  verificationCriteria: Each driver has a test firmware that runs in the simulator; the pure encoders and logic have
+    host unit tests.
+- id: REQ-SDK-020
+  title: Board facts from the specs
+  text: The SDK shall describe the pin map, DSP and panel links, eMMC map, LCD timing and LED and switch numbering
+    once, each fact citing its open-helixlt spec section.
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - inspection
+  verificationCriteria: 'Inspection of the BSP: every constant cites a spec section.'
+- id: REQ-SDK-021
+  title: Start state of the board
+  text: When the firmware takes the board, the SDK shall drive both DSP resets low, the DSP chip selects high, the
+    I2S output muted, the external amplifier contacts open, the display power off, the panel in reset and the eMMC
+    write policy read-only, and keep each so until the firmware releases it.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods: *id001
+  verificationCriteria: A simulator test checks reset and mute states after BSP initialisation.
+  notes: Chosen by us, not checked on a unit. Only the I2S0 transmitter is muted; what the analogue outputs do while
+    the DSPs are in reset is recorded nowhere.
+- id: REQ-SDK-022
+  title: Link delivery exactly once and in order
+  text: While the DSP link is up, if a link frame fails, then the SDK shall detect the failed frame in its host-DSP
+    link protocol and still deliver every accepted message exactly once and in order (spec 03 section 4 requirement
+    1).
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: 'Quint models formal/ohl/ohl.qnt: inOrderNoDup, ackedImpliesDelivered, progressFair, and
+    formal/ohl/slots.qnt (host zero-copy slot protocol) (simulation and exhaustive model checking, formal/check.sh;
+    results in formal/test-results/formal.json); trace replay test crates/helixlt-bsp/tests/ohl_replay.rs.'
+- id: REQ-SDK-023
+  title: Link flow control both ways
+  text: While the DSP link is up, the SDK shall send host-DSP link messages in each direction only into room the
+    receiver has granted (spec 03 section 4 requirement 2).
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: 'Quint model formal/ohl/ohl.qnt: creditsBounded (simulation and exhaustive model checking,
+    formal/check.sh; results in formal/test-results/formal.json); trace replay test crates/helixlt-bsp/tests/ohl_replay.rs.'
+- id: REQ-SDK-024
+  title: DSP recovery without a power cycle
+  text: If the DSP is unresponsive, then the SDK shall hold the DSP in reset, report that it needs booting and, once
+    the firmware has booted it again, restart the link with a new epoch, without a power cycle (spec 03 section 4
+    requirement 3).
+  status: verified
+  realizes:
+  - CAP-SDK-BOARD
+  category: functional
+  appliesTo:
+  - FU-SDK-BSP
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: 'Quint models formal/ohl/ohl.qnt: watchdogSound, watchdogDetects, watchdogFiresFair, noSpuriousReset,
+    and formal/ohl/silence.qnt: sound, inTime, inTimeStopped (simulation and exhaustive model checking, formal/check.sh;
+    results in formal/test-results/formal.json); trace replay test crates/helixlt-bsp/tests/ohl_replay.rs.'
+- id: REQ-SDK-057
+  title: An update power cut never bricks the unit
+  text: While an update is in progress, the SDK shall order its update commands by the rules of spec 08 section
+    7.6 so that after a power cut at any instant at least one host copy has a valid header and the unit starts normally
+    or in update mode (spec 08 section 7.8).
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods:
+  - analysis
+  - test
+  verificationCriteria: 'Quint model formal/update/update.qnt: updateModeReachable, hostCopyValid, completedAllValid,
+    orderRules, completesFair (formal/check.sh; results in formal/test-results/formal.json); hxupdate tests of the
+    command order.'
+- id: REQ-SDK-030
+  title: Templates run in the simulator
+  text: The SDK shall provide host, panel and DSP firmware templates that each build and run in the simulator without
+    changes.
+  status: verified
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: functional
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  verificationMethods: *id001
+  verificationCriteria: CI builds each template and runs it in the simulator to its ready marker.
+- id: REQ-SDK-031
+  title: One-command build
+  text: When the developer runs the xtask build, the SDK shall build all images, package them and run the package
+    in the simulator.
+  status: verified
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: functional
+  appliesTo:
+  - FU-SDK-XTASK
+  - SM-SDK-XT-BUILD
+  verificationMethods: *id001
+  verificationCriteria: CI runs the xtask build end to end.
+- id: REQ-SDK-040
+  title: Packages per spec 01
+  text: When the developer builds a package, the SDK shall write the header, records, CRC-32 values, Fletcher pairs
+    and MD5 that spec 01 defines.
+  status: verified
+  realizes:
+  - CAP-SDK-PACKAGE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXPKG
+  - FLOW-SDK-PKG-REBUILD
+  verificationMethods: *id001
+  verificationCriteria: Tests with synthetic packages check every field and checksum against hand-computed values.
+- id: REQ-SDK-041
+  title: Byte-identical rebuild
+  text: When the developer reads a package, the SDK shall rebuild it from its records into a byte-identical file.
+  status: verified
+  realizes:
+  - CAP-SDK-PACKAGE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXPKG
+  - FLOW-SDK-PKG-REBUILD
+  verificationMethods: *id001
+  verificationCriteria: Round-trip tests on synthetic packages; private checks on owned packages outside the repository.
+- id: REQ-SDK-042
+  title: Package checks
+  text: If a package check fails, then the SDK shall report the record and the check and refuse to use the package.
+  status: verified
+  realizes:
+  - CAP-SDK-PACKAGE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXPKG
+  - FU-SDK-HXUPDATE
+  - SM-SDK-PKG-CHECK
+  verificationMethods: *id001
+  verificationCriteria: Tests with corrupted synthetic packages.
+- id: REQ-SDK-529
+  title: An image ends before the next area
+  text: If an image reaches the next used area of the storage, then the SDK shall refuse the package.
+  status: approved
+  realizes:
+  - CAP-SDK-PACKAGE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXPKG
+  verificationMethods:
+  - test
+  verificationCriteria: 'Unit test partition::tests::no_image_reaches_the_next_area.'
+  notes: 'The listed capacities of records 12 and 14 reach beyond (spec 09 section 2.1). AI approved:
+    claude-opus-5-6 2026-12-25'
+- id: REQ-SDK-050
+  title: Simulator first
+  text: When the user starts an update, the SDK shall perform it against the simulator unless unit write mode is
+    active.
+  status: verified
+  realizes:
+  - CAP-SDK-UPDATE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  - SM-SDK-UPD-WRITE-GATE
+  verificationMethods: *id001
+  verificationCriteria: 'Tests: without the write-mode flag no unit is opened.'
+- id: REQ-SDK-051
+  title: Dry run by default
+  text: While unit write mode is inactive, the SDK shall perform every unit operation as a logged dry run.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods: *id001
+  verificationCriteria: Tests check dry-run output and that writes need both flag and confirmation.
+- id: REQ-SDK-052
+  title: Simulator run before a unit write
+  text: If the package lacks a passing simulator run, then the SDK shall refuse to write it to a unit.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods: *id001
+  verificationCriteria: 'Tests: a package without a logged passing simulator run is refused.'
+- id: REQ-SDK-053
+  title: Panel version guard
+  text: If the panel record version differs from the unit's panel version, then the SDK shall refuse the update.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods: *id001
+  verificationCriteria: Tests with a simulated unit reporting another panel version.
+  notes: Avoids the panel reflash loop described in spec 06.
+- id: REQ-SDK-054
+  title: Record 3 guard
+  text: If the package touches record 3, then the SDK shall refuse the update unless the user forces it.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods: *id001
+  verificationCriteria: Tests with and without the force flag.
+- id: REQ-SDK-055
+  title: Update log
+  text: While unit write mode is active, the SDK shall log every command sent to the unit and every response.
+  status: verified
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods: *id001
+  verificationCriteria: Inspection of the log of a simulated write session.
+- id: REQ-SDK-056
+  title: Recovery
+  text: If the host firmware of the unit fails to start, then the SDK shall recover the unit through the recovery
+    path of spec 08.
+  status: verified
+  realizes:
+  - CAP-SDK-UPDATE
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  verificationMethods: *id001
+  verificationCriteria: Recovery tested in the simulator with a deliberately broken host image.
+- id: REQ-SDK-070
+  title: Sources with a named origin only
+  text: The SDK shall contain only behaviour derived from public documentation, the open-helixlt specifications, our own work, and facts learnt from the maker's firmware, package or program that name that origin.
+  status: approved
+  realizes:
+  - CAP-SDK-PROVENANCE
+  category: constraint
+  appliesTo:
+  - FU-SDK-LPC43XX-PAC
+  - FU-SDK-LPC40XX-PAC
+  - FU-SDK-LPC43XX-HAL
+  - FU-SDK-LPC40XX-HAL
+  - FU-SDK-ADSP-DEFS
+  - FU-SDK-BSP
+  - FU-SDK-TEMPLATES
+  - FU-SDK-HXPKG
+  - FU-SDK-HXUPDATE
+  - FU-SDK-XTASK
+  - FU-SDK-POLICY
+  verificationMethods:
+  - inspection
+  verificationCriteria: Review against CONTRIBUTING.md; the provenance scan is clean before each push.
+  notes: 'On 28 December 2026 the owner allowed facts learnt from the maker''s firmware, package or program where the text names that origin
+    (docs/publication-blockers.md). AI approved: claude-opus-5-6 2026-12-28'
+- id: REQ-SDK-071
+  title: No vendor package content
+  text: The SDK shall not contain vendor firmware, vendor package records or test data derived from them.
+  status: verified
+  realizes:
+  - CAP-SDK-PROVENANCE
+  category: constraint
+  appliesTo:
+  - FU-SDK-HXPKG
+  - FU-SDK-HXUPDATE
+  - FU-SDK-TEMPLATES
+  - FU-SDK-POLICY
+  verificationMethods:
+  - inspection
+  verificationCriteria: Tests use synthetic packages; checks on owned packages live outside the repository.
+- id: REQ-SDK-032
+  title: DSP images built with the loop check
+  text: The SDK shall build every DSP image with the hardware-loop restriction check enabled.
+  status: verified
+  realizes:
+  - CAP-SDK-TEMPLATES
+  category: constraint
+  appliesTo:
+  - FU-SDK-TEMPLATES
+  - FU-SDK-XTASK
+  - FU-SDK-POLICY
+  verificationMethods:
+  - test
+  verificationCriteria: The repo-policy test hardware_loop_check_not_disabled finds no unreviewed --no-loop-check;
+    the template image build runs the toolchain's image loop check in CI.

@@ -1,0 +1,23 @@
+[package]
+name = "lpc40xx-hal"
+publish = false
+description = "Small drivers for the NXP LPC408x/407x and LPC178x/177x (the Helix LT panel MCU): clocks, IOCON, GPIO, UART, I2C, PWM LED multiplexing, touch controller, delay, input decoding"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[features]
+default = ["lpc407x"]
+lpc407x = ["lpc40xx-pac/lpc407x"]
+lpc178x = ["lpc40xx-pac/lpc178x"]
+rt = ["lpc40xx-pac/rt"]
+
+[dependencies]
+lpc40xx-pac = { path = "../lpc40xx-pac", default-features = false }
+cortex-m = "0.7.7"
+embedded-hal = "1.0"
+embedded-hal-nb = "1.0"
+nb = "1.1"
+
+[lints]
+workspace = true

@@ -1,0 +1,6 @@
+exit Some(2)
+--- stdout
+--- stderr
+hxupdate: the sweep does not cover the cut plan: 23 of 24 cuts missing: before-cmd:4, before-cmd:5, before-cmd:6, before-cmd:7, before-cmd:9, before-cmd:10, abort:2:0, inside:2:0, inside:3:0, inside:4:0
+--- file runs.txt
+(none)

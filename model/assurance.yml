@@ -1,0 +1,160 @@
+schemaVersion: 3
+assurance:
+  controls:
+  - id: CTRL-SDK-SIM-TESTS
+    name: Simulator tests
+    category: verification
+    description: Every driver, template and package runs in the simulator in CI.
+  - id: CTRL-SDK-UNIT-GUARDS
+    name: Unit write guards
+    category: safety
+    description: Dry run, explicit flag and confirmation, simulator-run gate, panel version and record 3 guards,
+      update log.
+  - id: CTRL-SDK-ROUND-TRIP
+    name: Package round trip
+    category: verification
+    description: Synthetic packages rebuild byte-identically; corrupted ones are refused.
+  - id: CTRL-SDK-PROVENANCE-SCAN
+    name: Provenance scan before push
+    category: provenance
+    description: Vendor names, strings and package content are scanned for before every push; a hit blocks it.
+  - id: CTRL-SDK-PUBLICATION-GATE
+    name: Publication gate
+    category: provenance
+    description: 'The repository becomes public only when
+      docs/publication-blockers.md lists no open item: every finding on provenance or licences is recorded there and
+      resolved first, that is fixed, or ruled acceptable by the owner.'
+  risks:
+  - id: RISK-SDK-BRICK
+    title: A write bricks a unit
+    statement: A wrong package or interrupted update leaves the unit unable to boot.
+    status: open
+    likelihood: low
+    impact: high
+    response: mitigate
+    owner: ACT-UNIT-OWNER
+    appliesTo:
+    - FU-SDK-HXUPDATE
+    relatedControls:
+    - CTRL-SDK-UNIT-GUARDS
+    - CTRL-SDK-SIM-TESTS
+  - id: RISK-SDK-SPEC-UNVERIFIED
+    title: Board and protocol specs not verified on a unit
+    statement: Spec facts the BSP and hxupdate rely on are unverified until measured.
+    status: open
+    likelihood: medium
+    impact: high
+    response: mitigate
+    owner: ACT-UNIT-OWNER
+    appliesTo:
+    - FU-SDK-BSP
+    - FU-SDK-HXUPDATE
+    relatedControls:
+    - CTRL-SDK-UNIT-GUARDS
+    rationale: 'The specs target the maker''s firmware 3.80.0, and a unit may run another version. The version is read first, and observations are labelled with it; those of another version never confirm or contradict 3.80 behaviour or serve as requirement sources; only version-independent facts (standard USB rules, hardware measured with our own
+      firmware) verify the specs.'
+  - id: RISK-SDK-PROVENANCE-LEAK
+    title: Vendor package content enters the repository
+    statement: Test data or constants copied from owned packages.
+    status: open
+    likelihood: medium
+    impact: high
+    response: mitigate
+    owner: ACT-MAINTAINER
+    appliesTo:
+    - FU-SDK-HXPKG
+    - FU-SDK-HXUPDATE
+    relatedControls:
+    - CTRL-SDK-PROVENANCE-SCAN
+  - id: RISK-SDK-HELPER-MARKERS
+    title: Helper functions without requirement links
+    statement: The trace scanner requires TRLC-LINKS on every function; 21 diagnostics, measurement and developer aids
+      serve no requirement and stay unlinked until the owner decides (POAM-SDK-HELPER-MARKERS lists them).
+    status: open
+    likelihood: low
+    impact: medium
+    response: mitigate
+    owner: ACT-MAINTAINER
+  - id: RISK-SDK-LINKS-PENDING
+    title: Implemented requirements not yet linked
+    statement: Behaviour exists in code and tests, but the owner has not yet added the TRLC-LINKS markers that show
+      it.
+    status: open
+    likelihood: low
+    impact: medium
+    response: mitigate
+    owner: ACT-MAINTAINER
+  - id: RISK-SDK-AI-DECIDES
+    title: Decisions and requirement approvals made by AI agents are wrong
+    statement: 'Under the AI decides option (ADR-SDK-MODEL-TIER), AI agents accept decisions and approve requirements
+      of this model without a person''s review first; a wrong design choice, or a requirement approved with a
+      wrong or weakened meaning, then stands in the model and the code until the owner audits it.'
+    status: accepted
+    likelihood: medium
+    impact: medium
+    response: accept
+    rationale: 'Every record an AI agent makes is listed as an acceptance.ai_decided warning for the owner''s
+      audit; risks, threat scenarios, tier and information-class decisions and the tier decision itself stay
+      accepted by a person only; the owner turns the option off with AI decides: no in ADR-SDK-MODEL-TIER.'
+    acceptedBy:
+      actor: '@labeth'
+      role: owner
+      date: '2026-12-13'
+      statement: 'RISK-SDK-AI-DECIDES is accepted by the owner on 2026-12-13.'
+      independence: other-person
+  controlVerifications:
+  - id: CV-SDK-SIM-TESTS
+    controlRef: CTRL-SDK-SIM-TESTS
+    method: test
+    status: not-run
+    owner: ACT-MAINTAINER
+  - id: CV-SDK-UNIT-GUARDS
+    controlRef: CTRL-SDK-UNIT-GUARDS
+    method: test
+    status: not-run
+    owner: ACT-MAINTAINER
+  - id: CV-SDK-ROUND-TRIP
+    controlRef: CTRL-SDK-ROUND-TRIP
+    method: test
+    status: not-run
+    owner: ACT-MAINTAINER
+  - id: CV-SDK-PROVENANCE-SCAN
+    controlRef: CTRL-SDK-PROVENANCE-SCAN
+    method: audit
+    status: not-run
+    owner: ACT-MAINTAINER
+  - id: CV-SDK-PUBLICATION-GATE
+    controlRef: CTRL-SDK-PUBLICATION-GATE
+    method: audit
+    status: partial
+    owner: ACT-MAINTAINER
+    findings:
+    - Open items are listed in docs/publication-blockers.md and reviewed on every model pass.
+  poamItems:
+  - id: POAM-SDK-HELPER-MARKERS
+    riskRef: RISK-SDK-HELPER-MARKERS
+    milestone: tier:product
+    status: in-progress
+    dueDate: '2027-03-31'
+    responsibleRole: ACT-MAINTAINER
+    artifacts:
+    - path: crates/helixlt-bsp/src/host/dsp.rs
+      description: 'Owner question: cyc, stage, total_stage (link-profile cycle diagnostics), the two
+        last_rx_words (receive-slot diagnostics) serve no requirement.'
+    - path: templates/host/m4/src/main.rs
+      description: 'Owner question: LinkTiming::frame, enable_cycle_counter, cycles, Echo::link_timing,
+        Echo::measure_link_timing and print_link_profile (DWT link timing of the link-test build, printed for docs
+        and the host firmware budgets) serve no requirement; add one for the link-test measurement or keep them unlinked.'
+    - path: formal/tools/itf-summary.py
+      description: 'Owner question: the ITF trace pretty-printer (v, bigint, itf_set, itf_map, itf_tup, tagged, fr,
+        ep, tx) is a developer aid for reading Quint traces and serves no requirement.'
+    reason: Every other function carries TRLC-LINKS to the requirement it implements or verifies; these
+      diagnostics, measurement and developer aids serve no requirement and no link is invented for them. The owner
+      decides per function whether a requirement is missing or the function stays unlinked.
+    defers:
+    - code: code.missing_trlc_link
+      path: crates/helixlt-bsp/src/host/dsp.rs
+    - code: code.missing_trlc_link
+      path: templates/host/m4/src/main.rs
+    - code: code.missing_trlc_link
+      path: formal/tools/itf-summary.py

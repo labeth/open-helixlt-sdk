@@ -1,0 +1,60 @@
+# Lint ratchet (scripts/lint-ratchet.py, docs/static-analysis.md): lints wanted on main but not yet
+# clean, with the number of findings per crate on the date added. CI fails if a count rises or a
+# crate without a baseline gets a finding. Lower the counts with `--update`; a lint at zero moves
+# to [workspace.lints] in Cargo.toml. Owners fix their crates; new code does not add findings.
+
+[[workspace]]
+path = "."
+
+[[workspace.lint]]
+name = "missing_debug_implementations"
+added = "2026-11-27"
+reason = "every public type is Debug, so test failures and logs can show it (not the generated PACs)"
+crates = ["adsp2146x-defs", "helixlt-bsp", "hxpkg", "hxupdate", "lpc40xx-hal", "lpc43xx-hal", "repo-policy", "xtask"]
+[workspace.lint.baseline]
+"helixlt-bsp" = 5
+"hxpkg" = 2
+"hxupdate" = 7
+"lpc40xx-hal" = 6
+"lpc43xx-hal" = 11
+"xtask" = 2
+
+[[workspace.lint]]
+name = "clippy::cast_possible_truncation"
+added = "2026-11-27"
+reason = "register access: a silent truncating `as` hides a wrong field width"
+crates = ["adsp2146x-defs", "helixlt-bsp", "lpc40xx-hal", "lpc43xx-hal"]
+[workspace.lint.baseline]
+"adsp2146x-defs" = 1
+"helixlt-bsp" = 53
+"lpc40xx-hal" = 5
+"lpc43xx-hal" = 18
+
+[[workspace.lint]]
+name = "clippy::cast_sign_loss"
+added = "2026-11-27"
+reason = "register access: a signed value cast to unsigned is usually a bug"
+crates = ["adsp2146x-defs", "helixlt-bsp", "lpc40xx-hal", "lpc43xx-hal"]
+[workspace.lint.baseline]
+"helixlt-bsp" = 8
+"lpc43xx-hal" = 1
+
+[[workspace.lint]]
+name = "clippy::indexing_slicing"
+added = "2026-11-27"
+reason = "update packages, eMMC images and link frames come from outside: no input may panic the update tool or the firmware"
+crates = ["hxpkg", "hxupdate", "helixlt-bsp"]
+[workspace.lint.baseline]
+"helixlt-bsp" = 131
+"hxpkg" = 62
+"hxupdate" = 49
+
+[[workspace.lint]]
+name = "clippy::arithmetic_side_effects"
+added = "2026-11-27"
+reason = "update packages, eMMC images and link frames come from outside: lengths and offsets must not overflow"
+crates = ["hxpkg", "hxupdate", "helixlt-bsp"]
+[workspace.lint.baseline]
+"helixlt-bsp" = 169
+"hxpkg" = 51
+"hxupdate" = 71

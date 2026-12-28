@@ -1,0 +1,27 @@
+[package]
+name = "helixlt-bsp"
+publish = false
+description = "Helix LT board support: pin map, DSP and panel links, eMMC map, LCD timing, control numbering, safe defaults (open-helixlt specs)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[features]
+default = ["uart-irq"]
+# With `host`: the BSP installs the USART0 and UART1 interrupt handlers that drain the panel
+# and MIDI queues (host::uart_irq). Turn default features off for polling instead.
+uart-irq = ["lpc43xx-hal?/rt"]
+# Per-stage cycle maxima of the DSP link's main-side step (host::dsp::PROFILE).
+link-profile = []
+# Host-controller drivers (LPC4350 M4): board init with safe defaults, DSP link, panel link,
+# eMMC with write policy, LCD, console.
+host = ["dep:lpc43xx-hal", "dep:embedded-hal", "dep:embedded-io", "dep:cortex-m"]
+
+[dependencies]
+lpc43xx-hal = { path = "../lpc43xx-hal", default-features = false, features = ["m4"], optional = true }
+embedded-hal = { version = "1.0", optional = true }
+embedded-io = { version = "0.6", optional = true }
+cortex-m = { version = "0.7.7", optional = true }
+
+[lints]
+workspace = true

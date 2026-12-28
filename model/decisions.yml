@@ -1,0 +1,388 @@
+schemaVersion: 3
+decisions:
+- id: ADR-SDK-MODEL-TIER
+  title: The SDK's engineering model is held to the product life-cycle tier
+  status: accepted
+  date: '2026-11-27'
+  context: 'Owner decision: every open-source repository''s engineering model is held to the product life-cycle
+    tier, like open-dso-core, so that every requirement is approved, traced to code and tests, and every gap is
+    visible. The models compose each other, and a product-tier model refuses a dependency below its tier.'
+  decision: 'The model declares its life-cycle tier in engmod.yml and requirement links are strict: every requirement
+    realizes a capability of this model, is linked from code and tests (TRLC-LINKS), and is approved; a gap that
+    cannot be closed yet is a POA&M item with its reason. The security bundle commits the model to control, risk
+    and trust-boundary records for its external interfaces.
+
+
+    Tier: Product
+
+
+    Bundles: Foundation, Security
+
+
+    AI decides: yes
+
+    AI decides risk: RISK-SDK-AI-DECIDES
+
+    '
+  acceptedBy:
+    actor: '@labeth'
+    role: owner
+    date: '2026-12-13'
+    statement: 'ADR-SDK-MODEL-TIER, with its lines AI decides: yes and AI decides risk: RISK-SDK-AI-DECIDES, is accepted
+      by the owner on 2026-12-13.'
+    independence: other-person
+  consequences:
+  - Missing TRLC-LINKS markers and unlinked requirements are errors.
+  - Requirements for features not built yet carry POA&M deferrals naming the milestone.
+  - All four models move together, since each composes the others' publications.
+  - 'The AI decides option of engineering-model-go (v0.18.0 and later) is on while RISK-SDK-AI-DECIDES stays accepted
+    by the owner: an AI agent may accept a decision (acceptedBy role ai-decides, independence same-model) and
+    approve a requirement (a notes line AI approved: <agent> <YYYY-MM-DD>); each such record is an
+    acceptance.ai_decided warning the owner audits. Risks, threat scenarios, tier and information-class decisions
+    and this decision stay accepted by a person. AI decides: no, with the owner accepting this decision again,
+    turns the option off.'
+- id: ADR-SDK-SVD2RUST
+  title: Register access generated from NXP's public SVD
+  status: accepted
+  date: '2026-11-26'
+  context: Hand-written register definitions are slow to write and error-prone; NXP publishes SVD files, which have
+    known errors.
+  decision: PACs are generated with svd2rust from the public SVD, with every correction kept as a recorded patch
+    citing the user manual.
+  consequences:
+  - Regeneration is reproducible.
+  - SVD errors are fixed once, visibly; the simulator's register tables remain the independent check.
+  - The generated device modules carry no trace markers and are excluded from the model's code scan (engmod.yml
+    inferenceHints.exclude); lib.rs and the patches are traced.
+- id: ADR-SDK-RUST-FIRMWARE
+  title: Rust for host and panel firmware, C and assembly for the DSP
+  status: accepted
+  date: '2026-11-26'
+  context: The Arm cores are well served by the embedded Rust ecosystem; the SHARC has no Rust compiler, and the
+    open toolchain starts with C.
+  decision: Host and panel templates are Rust (no_std, the SDK HALs); DSP templates are C and assembly built with
+    open-sharc-toolchain using adsp2146x-defs.
+  consequences:
+  - Two languages in the SDK; the DSP side follows the toolchain's frontends (ADR-TC-002).
+- id: ADR-SDK-SIM-FIRST-UPDATE
+  title: Simulator-first update tool with explicit unit write mode
+  status: accepted
+  date: '2026-11-26'
+  context: A bad write can brick a unit; the panel can enter a reflash loop when its record version differs; record
+    3 is critical.
+  decision: hxupdate targets the simulator by default; a unit is touched only in an explicit, logged, confirmed
+    write mode, after a passing simulator run of the same package; it refuses panel version mismatches and record
+    3 unless forced; every operation is dry-run by default.
+  consequences:
+  - REQ-SDK-050 to REQ-SDK-055.
+  - Writing to a unit takes deliberate steps; this is intended.
+- id: ADR-SDK-BYTE-IDENTICAL
+  title: Byte-identical package rebuild as the acceptance test of hxpkg
+  status: accepted
+  date: '2026-11-26'
+  context: A package format implementation can look right and still differ in padding, order or checksums.
+  decision: hxpkg must rebuild any package it reads into a byte-identical file; synthetic packages test it in the
+    repository, owned packages are checked privately outside it.
+  consequences:
+  - Every field of spec 01 is exercised.
+  - No vendor package enters the repository (REQ-SDK-071).
+- id: ADR-SDK-PROVENANCE
+  title: 'Provenance: every fact names its origin'
+  status: accepted
+  date: '2026-11-26'
+  context: The SDK sits closest to vendor material (packages, update protocol).
+  decision: 'Sources are public manuals, public SVD, the open-helixlt specs, our own work, and facts learnt from the
+    maker''s firmware, package or program that name that origin. Until December 2026 the rule was public sources only;
+    it was not always kept, and the owner decided on 28 December 2026, in conversation, that such facts are allowed where
+    the text names their origin. Tests use synthetic packages; checks that need the maker''s packages are not in this
+    repository. A search for the maker''s names, strings and code addresses is made before a push.'
+  consequences:
+  - Board and protocol facts come from the specs and cite them.
+- id: ADR-SDK-PAC-VIEWS
+  title: One PAC crate with an M4 and an M0APP view
+  status: accepted
+  date: '2026-11-26'
+  context: The LPC4350's two cores see the same peripherals at the same addresses but different NVIC connections
+    (UM10503 Tables 75 and 76) and different cores (Cortex-M4F with 3 priority bits, Cortex-M0 with 2).
+  decision: lpc43xx-pac generates both views from the same SVD and common patches (m4.yaml and m0.yaml add the view-specific
+    CPU and interrupts) and selects one by the feature m4 or m0 (exactly one); the generated code is nested as module
+    device. Two crates were rejected (duplicate patches, two names for one chip).
+  consequences:
+  - Firmware for the M0 uses default-features = false, features = ["m0"]; the HALs pass the feature through.
+  - Realizes REQ-SDK-001 and REQ-SDK-002.
+- id: ADR-SDK-HAL-BLOCKING
+  title: Blocking and polled drivers; async deferred
+  status: accepted
+  date: '2026-11-26'
+  context: The owner wants deterministic, reproducible behaviour in the simulator and on the unit. Embassy-style
+    async adds an executor, waker timing that depends on interrupt order, and more code between a register write
+    and its effect.
+  decision: lpc43xx-hal and lpc40xx-hal implement the embedded-hal 1.0 and embedded-io blocking traits plus explicit
+    non-blocking poll methods (start/poll state machines, for example the DSP link and the panel link), run from
+    a superloop or from interrupt handlers the firmware owns; no executor, no allocation. embedded-hal-async implementations
+    may be added later behind an async feature without changing the blocking API.
+  consequences:
+  - Templates are superloops; timing is a function of the code path only.
+- id: ADR-SDK-MAILBOX
+  title: Own M4 to M0 mailbox in AHB SRAM
+  status: accepted
+  date: '2026-11-26'
+  context: Spec 02 section 6 leaves the shared-memory layout between the cores to the firmware; signalling is SEV
+    and the CREG TXEV latch. The layout is ours, designed for the SDK, not taken from any vendor firmware.
+  decision: A fixed 4 KiB block at the top of AHB SRAM (0x2000_F000 to 0x2001_0000) with a header {magic, version}
+    and two single-producer single-consumer byte rings (M4 to M0, M0 to M4) of 2 KiB minus the header each; head
+    and tail u32 indices are written only by their owner, with a DMB before an index is published, then SEV. A receiver
+    clears its TXEV latch (M4TXEVENT or M0APPTXEVENT bit 0 written 0) before draining. Messages are {u16 type, u16
+    len, payload, padding to 4 bytes}.
+  consequences:
+  - No locks; either core may poll instead of using the interrupt.
+  - The M4 initialises the block before releasing the M0 from reset (spec 02 section 5).
+- id: ADR-SDK-UNIT-WRITE-GATE
+  title: A device write needs a reference-unit sweep and a full simulator run of the same archive
+  status: accepted
+  date: '2026-11-26'
+  context: ADR-SDK-SIM-FIRST-UPDATE requires a passing simulator run before a unit write. One run proves only that
+    the firmware boots once; an interrupted update is the most likely way to brick a unit.
+  decision: 'hxupdate writes to a unit only when, for the same archive MD5, three runs have passed and are logged:
+    a reference-unit sweep over USB/IP (the update repeated with a power cut at every step), a complete firmware-simulator
+    run, and a firmware-simulator power-cut sweep.'
+  consequences:
+  - Tightens REQ-SDK-052.
+  - The reference unit follows the device contract of spec 08 section 7.8.
+- id: ADR-SDK-LICENCE-GPL
+  title: GPL-3.0-or-later for the SDK, as for every repository of the project
+  status: proposed
+  date: '2026-12-24'
+  context: 'The SDK was under the MIT licence while the simulator, the toolchain, the firmware and the sounds were
+    under GPL-3.0-or-later. The owner asked for one licence, the GPL, in all repositories (2026-12-24, in conversation; the owner''s own acceptance is still to be recorded).'
+  decision: The SDK is licensed GPL-3.0-or-later. LICENSE holds the text all repositories share; every package,
+    fuzz/ and the templates included, declares it, and SPDX headers name it. deny.toml allows permissive and
+    GPL-3.0-compatible copyleft dependencies (GPL-3.0, GPL-2.0-or-later, LGPL-2.1/3.0, MPL-2.0); GPL-2.0-only, AGPL
+    without a decision and non-free licences stay out. Third-party code keeps its own licence and notices.
+  consequences:
+  - Firmware that links the SDK's crates or starts from a template is under the GPL when it is passed on.
+  - repo-policy fails when a package or a file of ours states another licence and is not on the list of exceptions,
+    which the README repeats with the reasons; the list is empty.
+  - cargo-deny checks the dependencies of every workspace with a tracked Cargo.lock, fuzz/ included, against deny.toml.
+- id: ADR-SDK-HXU-SEQUENCE
+  title: Update command sequence; resend only on a checksum error, otherwise abort
+  status: accepted
+  date: '2026-11-27'
+  context: An update over the message pipe can fail at any command; retrying automatically after an unexpected status
+    can repeat a partial write on a unit in an unknown state.
+  decision: hxupdate opens a stream on a fresh host port, selects the update service, checks the partition map
+    (cmds 1, 3), sends 2, then 4 for every partition and checks the kinds, in the order of the maker's program, by
+    choice, as a unit answers cmd 4 in any state. Per record it sends 5, 6, 7..., 9, for a host copy also 4 before and
+    after, and finally 10 (spec 08 sections 7.1-7.7). A chunk answered with a checksum error is resent up to twice
+    (spec 08 section 7.4); any other status other than OK sends cmd 8 (abort) and stops, and a wrong chunk number ends
+    the session. There is no automatic retry of a partition. The progress total (cmd 13) is not sent by default.
+  consequences:
+  - A failed update leaves the unit in update mode with a zero header (spec 08 section 7.8); the user restarts the
+    update deliberately.
+- id: ADR-SDK-HXU-WRITE-ORDER
+  title: 'Write order: data records, then the host copies one at a time'
+  status: accepted
+  date: '2026-11-27'
+  context: The unit refuses a host copy whose twin is invalid (spec 08 section 7.8, twin rule); an interrupted earlier
+    update can leave one copy invalid.
+  decision: 'Data records are written by index, then the two host copies one at a time, each verified by cmd 9 before
+    the next: normally record 1 before record 0, but a copy the unit reports invalid goes first.'
+  consequences:
+  - Found by the power-cut sweep; one valid host copy exists at every step.
+- id: ADR-SDK-HXU-COPY0-WAITS
+  title: 'The first host image that is not the maker''s: copy 0 waits until copy 1 has started'
+  status: proposed
+  date: '2026-12-25'
+  context: Today both host copies are written in one visit, and cmd 9 and cmd 4 show only that they were stored. An
+    image that is stored well and does not start would then be in both copies, and update mode lives in the host
+    image. Which copy the loader starts, and whether it takes the other one when a copy does not start, is not
+    known (docs/unknown-on-a-unit.md, W1).
+  decision: 'For a change from the maker''s host image to another one, four steps. (1) Before any write, the image is
+    started from memory over the debug port or the USB boot ROM, if the board allows it, and reaches its update mode.
+    (2) The first visit writes copy 1 alone, no other record. (3) After a start with the footswitches the unit shows
+    which image runs: copy 0 is still the maker''s, so the USB identity of this project''s update mode proves that
+    copy 1 has started. (4) Only then a second visit writes copy 0 and the other records. If the unit shows the
+    maker''s identity instead, the loader prefers copy 0: hxupdate stops and says that copy 1 is not proven. It does
+    not go on by itself, and it never damages copy 0 to force a start of copy 1. From one image of the maker to
+    another both copies go in one visit, as before.'
+  consequences:
+  - Between the visits one copy of the maker's image stays whole; a new image that does not start costs the unit only
+    if the loader prefers copy 1 and does not go back to copy 0.
+  - In between, a new host image may run with the maker's other records. It has to reach update mode with them; that
+    is a requirement on the firmware and a run in the simulator.
+  - From one image of this project to the next the identity does not tell the copies apart. The update service then has
+    to report the version that runs; until it does, only step 1 protects such an update.
+  - Nothing of it is built in hxupdate. The gate refuses every package that is not the maker's own (REQ-SDK-517) meanwhile.
+  - 'The firmware''s design of a rescue image (its docs/rescue-image.md, sections 2 and 4) goes the other way round: copy 0
+    alone is replaced, and its update service refuses copy 1 while a valid copy 0 carries its tag. One of the two orders has
+    to be chosen, with the answer to W1.'
+- id: ADR-SDK-HXU-UNIT-IS-BASELINE
+  title: A unit with the rescue image needs no baseline
+  status: proposed
+  date: '2026-12-27'
+  context: The way back from the rescue image asked for the package that was installed. Whoever has lost that file, or
+    has only the maker's, could not go back.
+  decision: 'For a unit that shows the identity of the rescue image the maker''s whole package is enough. The identity
+    says that record 0 is ours, command 4 reports the versions, and a valid panel record of another version stops the
+    write. Every other check stays. The update mode of the whole firmware keeps the baseline: it does not tell its
+    builds apart.'
+  consequences:
+  - Without a baseline the panel's version comes from the stored record 3, not from the panel itself.
+  - Not approved. The gate still refuses to install the rescue image (REQ-SDK-517).
+- id: ADR-SDK-HXU-RESET-DISCONNECT
+  title: A disconnect after cmd 10 is the reset
+  status: accepted
+  date: '2026-11-27'
+  context: After cmd 10 the unit resets (spec 08 section 7.8), so the USB connection drops.
+  decision: hxupdate treats a disconnect right after cmd 10 as the requested reset, not as an error.
+  consequences:
+  - The update log records the reset; the client reconnects to check the new version.
+- id: ADR-SDK-HXU-FRESH-PORT
+  title: A fresh client port per session
+  status: accepted
+  date: '2026-11-27'
+  context: Data left over from an earlier session could be read as replies to the new one.
+  decision: Each update session opens a fresh local port on the message pipe (spec 08 section 6), so stale data
+    is ignored.
+  consequences:
+  - No session state carries over between runs.
+- id: ADR-SDK-MODEL-RENDERS
+  title: Rendered model documentation is a CI artifact, not committed
+  status: accepted
+  date: '2026-11-27'
+  context: model/generate.sh renders ARCHITECTURE.adoc, DECISIONS.adoc, the views and TRACE-MATRIX.json. Committed
+    renders churned about a megabyte per model pass and went stale between passes; the family repository open-helixlt
+    already uploads its renders as an artifact.
+  decision: The YAML model is the only committed source. model/generated/ is ignored; the CI model job validates
+    the model and uploads model/generated/ as the artifact model-docs. Locally, model/generate.sh renders the same
+    files.
+  consequences:
+  - Reviewers read the rendered documentation from the CI run of a commit (artifact model-docs).
+  - History holds only model changes.
+- id: ADR-SDK-OPEN-LINK-PROTOCOL
+  title: An own open host-DSP link protocol, defined in the SDK
+  status: accepted
+  date: '2026-11-27'
+  context: 'The link between the host and the DSPs is our own program at both ends, so nothing requires the maker''s protocol there. An earlier state of the SDK''s template and of the firmware used the maker''s framing; it was replaced by our own protocol OHL, and none of it is left here. Spec 03 section 4 states only what an open protocol must do: detect lost or corrupted frames, flow control both ways, recover
+    a DSP without a power cycle, and not depend on the update package''s DSP protocol.'
+  decision: 'The SDK defines an open link protocol for the host-DSP SPI link, documented in open-helixlt-sdk:
+    its own frame markers, CRC and credit scheme, meeting spec 03 section 4 requirements 1-4. The SDK provides both
+    ends: the host side in helixlt-bsp and a DSP-side library used by templates/dsp. The firmware uses the same
+    protocol; the boot stream (spec 03 section 3) is unchanged.'
+  consequences:
+  - One protocol for template and firmware, tested against the simulator.
+  - 'Implemented as OHL (docs/link-protocol.md): the host driver in helixlt-bsp on GPDMA and a DSP C library with
+    a chained-DMA transport.'
+- id: ADR-SDK-STATIC-ANALYSIS
+  title: Curated lints with a ratchet, supply-chain and C static analysis
+  status: accepted
+  date: '2026-11-27'
+  context: Clippy defaults miss unsafe-code and outside-input hazards, blanket pedantic buries them in style findings,
+    and fixing every finding at once would stall other work. Supply-chain, embedded-target and C checks were not run
+    at all. Details in docs/static-analysis.md.
+  decision: Static analysis uses a curated lint set enforced in CI by one local entry point (scripts/lint.sh), with a
+    ratchet for findings main is not yet clean for, plus supply-chain, embedded-target, C and coverage checks as listed
+    below.
+  consequences:
+  - 'Lint set (D1): a curated [workspace.lints] (unsafe_op_in_unsafe_fn and missing_safety_doc deny, raw-pointer cast
+    lints, dbg/todo/mem_forget, unused_qualifications, a 14-lint pedantic subset) enforced by clippy -D warnings; not
+    blanket pedantic, which is mostly style and buries the useful lints. Generated register-access crates do not inherit
+    it.'
+  - 'Ratchet (D2): lints main is not yet clean for are listed in lint-ratchet.toml with per-crate counts, a date and
+    a reason, allowed in the gate, counted by scripts/lint-ratchet.py, and may only fall; a lint at 0 moves into [workspace.lints].
+    C code has the same in c-ratchet.txt.'
+  - 'Outside input (D3): indexing_slicing and arithmetic_side_effects apply in the crates that parse outside input (hxpkg,
+    hxupdate and helixlt-bsp). cast_possible_truncation and cast_sign_loss apply only to register and bus models and
+    encoders.'
+  - 'Supply chain (D4): full cargo deny check (advisories included; unmaintained crates only with dated ignores) for
+    every workspace; cargo-machete with machete-allow.txt (crate, dependency, reason, date); typos with the shared typos.toml.'
+  - 'Embedded targets (D5): clippy for thumbv7em-none-eabihf, thumbv7em-none-eabi, thumbv7m-none-eabi and thumbv6m-none-eabi
+    on the no_std crates, images and templates (NOSTD in scripts/lint.sh), where the repo has them.'
+  - 'Toolchains (D6): nightly (pinned nightly-2026-11-26) only for Miri (scripts/miri.sh, without the JIT) and cargo-fuzz
+    (fuzz/, its own workspace; 60 s per target in CI, longer runs locally); stable 1.94 for everything else. typos-cli
+    1.40.0 and cargo-machete 0.9.1 are pinned as the last releases that build on 1.94.'
+  - 'C code (D7): host builds with -Wall -Wextra -Wconversion -Werror (missing-field-initializers off for designated
+    initializers), clang-tidy (bugprone, cert, clang-analyzer, misc, a readability subset; checks assuming 8-bit char
+    or 64-bit size_t off, since the SHARC has 32-bit words), cppcheck, and ASan/UBSan runs of the C tests (scripts/c-check.sh),
+    where the repo has C code.'
+  - 'Coverage (D8): a cargo-llvm-cov report job, not a gate.'
+  - Before merging, run scripts/lint.sh fmt clippy nostd ratchet (the full scripts/lint.sh before milestones);
+    it runs the CI checks with the ratchet allowances.
+- id: ADR-SDK-CI-MINUTES
+  title: Short jobs on every push, the complete tests weekly, by hand and before a piece goes to main
+  status: accepted
+  date: '2026-12-24'
+  acceptedBy:
+    actor: claude-opus-5-6
+    role: ai-decides
+    date: '2026-12-24'
+    statement: 'Decided by an AI agent under the AI decides option; not reviewed by the owner. Options: everything on
+      each push; the complete tests only weekly; also by hand and before a piece goes to main (chosen).'
+    independence: same-model
+  context: GitHub gives a public repository machines with four processors for at most six hours a job. The complete
+    tests take several hours of processor.
+  decision: Pushes and pull requests run lint, unit tests, policy, licences and the model; Miri, Kani, fuzz, coverage and
+    the Quint checks run weekly and by hand on a branch.
+  consequences:
+  - A fault that only the complete tests find is found before the piece goes to main, or within a week.
+  - No script imitates the workflows on one computer. The scripts that the jobs call run there as they are, and
+    scripts/test_reachable.py fails when no job calls one of them or the tests of a workspace.
+- id: ADR-SDK-HEALTH-BASELINE
+  title: The existing code health debt of the SDK is recorded in model/health-baseline.json
+  status: accepted
+  date: '2026-12-02'
+  acceptedBy:
+    actor: '@labeth'
+    date: '2026-12-03'
+    statement: 'The owner accepted this decision on 2026-12-03, in conversation; an AI agent wrote it down: every code health
+      baseline and Kani decision of the engineering-model upgrade is accepted.'
+    independence: other-person
+  context: The owner asked on 2026-12-02, in conversation, for every engineering model on the latest tool without
+    errors at tier product, with the code health checks on and the existing debt in a committed baseline. At product every
+    code health finding is an error and every file must score 10.0, so the debt that existed before the upgrade has to
+    be recorded. This record was drafted by an AI agent from that request; the owner did not review the
+    individual findings and can reverse it at any time.
+  decision: Accept the findings listed in model/health-baseline.json (health.baseline, written by enghealth baseline
+    write at tier product) as existing debt. The baseline can only shrink. Generated register-access code and build
+    output are excluded from the scan, not baselined.
+  consequences:
+  - Baselined findings still count toward the score but are neither errors nor counted by the gate.
+  - A new file must score 10.0, and a new or worsened finding fails enghealth check; paying the debt down is fixing the
+    code and rewriting the baseline.
+- id: ADR-SDK-POAM-LOCATED
+  title: The missing-link POA&M defers located findings instead of the rule
+  status: accepted
+  date: '2026-12-04'
+  acceptedBy:
+    actor: '@labeth'
+    role: owner
+    date: '2026-12-04'
+    statement: 'ADR-SDK-POAM-LOCATED is accepted by the owner on 2026-12-04.'
+    independence: other-person
+  context: 'POAM-SDK-HELPER-MARKERS deferred code.missing_trlc_link code-wide (a rule, lifecycle.poam_defers_pattern, which defers
+    nothing once the engine enforces it in v0.15). Every function is now linked to the requirement it implements or
+    verifies except the developer aids listed in the item, so the item is narrowed to one located entry per file.
+    enghealth check counts the located entries as defers the base did not have (health.policy_weakened), although
+    the base entry covered every one of these findings and many more. Drafted by an AI agent.'
+  decision: Replace the code-wide defers entry of POAM-SDK-HELPER-MARKERS with one entry per file that still has a function serving
+    no requirement; each file and function is named in the item's artifacts as an owner question.
+  consequences:
+  - A new unlinked function anywhere else is a finding again (warning at product until v0.15, then per the tier).
+  - Once accepted, model/engmod.yml names this decision as health.policyDecision so enghealth check records the change.
+- id: ADR-SDK-FACT-ORIGINS
+  title: Every fact names the kind of its origin
+  status: accepted
+  date: '2026-12-24'
+  acceptedBy:
+    actor: claude-opus-5-6
+    role: ai-decides
+    date: '2026-12-24'
+    statement: 'Decided by an AI agent under the AI decides option; not seen by the owner. Options: leave the origin out (a reader takes an unsourced fact for a public one); mark only new facts; mark every fact by the kind of its origin, piece by piece, and say so where it is not known any more (chosen).'
+  context: 'Some hardware and protocol facts were stated without their origin, also when they were learned from the
+    maker''s firmware. A reader could not tell a public fact from another one.'
+  decision: 'Every fact on the hardware or a protocol names the kind of its origin beside the fact, its table or its
+    section: public manual, measured on a unit, seen in the maker''s firmware, package or program, own choice, or
+    origin not known any more. Nobody guesses an origin.'
+  consequences:
+  - The files are marked piece by piece, after the specifications.
+  - A fact taken from a specification cites its section, which names the origin.

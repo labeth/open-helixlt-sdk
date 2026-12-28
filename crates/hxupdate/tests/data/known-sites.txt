@@ -1,0 +1,11 @@
+known-sites 1
+# An example with invented values, used by the tests: it fits no firmware. docs/known-sites.md
+rom master=M4 pc=0x28001000 addr=0x00000000 phys=0x10400000 max=1 before=0.1 why=start-up read
+rom master=M4 pc=0x28002000 addr=0x00000000 phys=0x10400000 max=12 before=8 why=table check
+ident cmd=0xbd addr=0x40 len=0 outcome=addr_refused count=1 before=8 why=probe
+ident cmd=0xb5 addr=- len=0 outcome=cmd_refused count=3 before=8 why=probe
+ident cmd=0xb9 addr=- len=0 outcome=cmd_refused count=2 before=8 why=probe
+ident cmd=0xbe addr=- len=1 outcome=ok count=- before=- why=modelled read
+ident cmd=0xbd addr=0x10 len=4 outcome=ok count=- before=- why=modelled read
+host sha256=1111111111111111111111111111111111111111111111111111111111111111 name=1.0
+package sha256=2222222222222222222222222222222222222222222222222222222222222222 name=1.0

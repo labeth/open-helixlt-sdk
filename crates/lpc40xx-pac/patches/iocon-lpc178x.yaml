@@ -1,0 +1,224 @@
+# IOCON pin types and reset values, LPC178x (generated once from UM10470 §7.4 port tables
+# (IOCON type and reset value per pin) and the type tables 82-90; reviewed by hand).
+# The SVD gives some pins only FUNC, others the fields of a different pin type.
+IOCON:
+  _modify:
+    P0_12: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P0_13: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P0_22: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P0_23: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P0_24: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P0_25: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P0_26: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P0_27: {resetValue: 0x0}  # UM10470 §7.4 port table: reset value
+    P0_28: {resetValue: 0x0}  # UM10470 §7.4 port table: reset value
+    P0_7: {resetValue: 0xa0}  # UM10470 §7.4 port table: reset value
+    P0_8: {resetValue: 0xa0}  # UM10470 §7.4 port table: reset value
+    P0_9: {resetValue: 0xa0}  # UM10470 §7.4 port table: reset value
+    P1_30: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P1_31: {resetValue: 0x1b0}  # UM10470 §7.4 port table: reset value
+    P2_10: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P2_11: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P2_12: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P2_13: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P2_18: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P2_19: {resetValue: 0x30}  # UM10470 §7.4 port table: reset value
+    P5_2: {resetValue: 0x0}  # UM10470 §7.4 port table: reset value
+    P5_3: {resetValue: 0x0}  # UM10470 §7.4 port table: reset value
+  P0_12:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_13:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_22:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_23:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_24:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_25:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_26:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+      DACEN: {description: "DAC enable (P0_26 only)", bitOffset: 16, bitWidth: 1}
+  P0_27:  # UM10470 Table 88: type I
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      HS: {description: "I2C glitch filter and slew rate control disabled", bitOffset: 8, bitWidth: 1}
+      HIDRIVE: {description: "High sink current (P5_2/P5_3 only)", bitOffset: 9, bitWidth: 1}
+  P0_28:  # UM10470 Table 88: type I
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      HS: {description: "I2C glitch filter and slew rate control disabled", bitOffset: 8, bitWidth: 1}
+      HIDRIVE: {description: "High sink current (P5_2/P5_3 only)", bitOffset: 9, bitWidth: 1}
+  P0_7:  # UM10470 Table 90: type W
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_8:  # UM10470 Table 90: type W
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P0_9:  # UM10470 Table 90: type W
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P1_30:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P1_31:  # UM10470 Table 84: type A
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      ADMODE: {description: "Analog/digital mode: 0 analog, 1 digital", bitOffset: 7, bitWidth: 1}
+      FILTR: {description: "Glitch filter control", bitOffset: 8, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P2_10:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P2_11:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P2_12:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P2_13:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P2_18:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P2_19:  # UM10470 Table 82: type D
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      MODE: {description: "Pull resistor mode: 0 inactive, 1 pull-down, 2 pull-up, 3 repeater", bitOffset: 3, bitWidth: 2}
+      HYS: {description: "Hysteresis enable", bitOffset: 5, bitWidth: 1}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      SLEW: {description: "Driver slew rate", bitOffset: 9, bitWidth: 1}
+      OD: {description: "Open-drain mode", bitOffset: 10, bitWidth: 1}
+  P5_2:  # UM10470 Table 88: type I
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      HS: {description: "I2C glitch filter and slew rate control disabled", bitOffset: 8, bitWidth: 1}
+      HIDRIVE: {description: "High sink current (P5_2/P5_3 only)", bitOffset: 9, bitWidth: 1}
+  P5_3:  # UM10470 Table 88: type I
+    _delete: ["*"]
+    _add:
+      FUNC: {description: "Pin function select", bitOffset: 0, bitWidth: 3}
+      INV: {description: "Input polarity inverted", bitOffset: 6, bitWidth: 1}
+      HS: {description: "I2C glitch filter and slew rate control disabled", bitOffset: 8, bitWidth: 1}
+      HIDRIVE: {description: "High sink current (P5_2/P5_3 only)", bitOffset: 9, bitWidth: 1}

@@ -1,0 +1,41 @@
+schemaVersion: 3
+architecture:
+  interfaces:
+  - id: IF-SDK-HXPKG-CLI
+    name: hxpkg command line
+    protocol: 'CLI: hxpkg info, verify, lint, extract, build, rebuild, fix-image (crates/hxpkg/README.md); exit 0
+      ok, 1 a failed check, 2 an error'
+    owner: FU-SDK-HXPKG
+  - id: IF-SDK-PKG-MANIFEST
+    name: Package manifest directory
+    protocol: manifest.toml with one image file per record, written by hxpkg extract and read by hxpkg build (records
+      in index order, optional reuse_stream, baseline and simulator_only)
+    owner: FU-SDK-HXPKG
+  - id: IF-SDK-TPL-CONSOLE
+    name: Host template console report
+    protocol: 'USART2 text, 115 200 8N1: one line host-template: <step>: ok | skipped (...) | FAIL <reason> per
+      step, then host-template: done failures=N; with semihosting-exit the simulator exit code is N'
+    owner: FU-SDK-TEMPLATES
+  - id: IF-SDK-TPL-DSP-MESSAGES
+    name: Template messages on the host-DSP link
+    protocol: 'SDK message types over OHL (docs/link-protocol.md section 4): hello 0x8001, echo request 0x0002,
+      echo reply 0x8002 with the request''s payload'
+    owner: FU-SDK-TEMPLATES
+  - id: IF-SDK-TPL-PROBE-USB
+    name: Bring-up probe USB report
+    protocol: 'USB device VID 0x1209 PID 0x0001 (pid.codes test ID), vendor class; bulk IN 0x81 returns the report
+      text up to a short packet, OUT 0x01 is ignored (docs/bringup-probe.md section 3)'
+    owner: FU-SDK-TEMPLATES
+  dataObjects:
+  - id: DO-SDK-PKG-LISTING
+    name: Package listing (archive size, MD5, version, per-record index, kind, size, CRC-32, Fletcher pair, partition)
+  - id: DO-SDK-PKG-FINDINGS
+    name: Package check findings (rule, severity, record, message)
+  - id: DO-SDK-PKG-MANIFEST
+    name: Package manifest (manifest.toml and record images)
+  - id: DO-SDK-TPL-STEP-REPORT
+    name: Host template step report
+  - id: DO-SDK-TPL-ECHO
+    name: Template hello and echo messages
+  - id: DO-SDK-TPL-PROBE-REPORT
+    name: Bring-up probe survey report (key value lines)
