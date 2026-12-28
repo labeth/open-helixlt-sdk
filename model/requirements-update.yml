@@ -392,7 +392,7 @@ requirements:
   title: Way back from this project's firmware
   text: While a unit shows the USB identity of this project's own firmware, the SDK shall write to it only the maker's
     whole package.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -405,7 +405,7 @@ requirements:
     unit from the rescue image with the maker's package alone, and one with a package of this project with that
     package as baseline, also after a cut, without command 10. A panel record that the unit reports in another version
     stops it before the first write.
-  notes: Not approved; changed for the rescue image. That image needs no baseline, because its identity says what is
+  notes: Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. Changed for the rescue image. That image needs no baseline, because its identity says what is
     in record 0 and the unit reports the versions; the update mode of the whole firmware still needs one. The run
     through the firmware's own update service on the simulator is the service evidence that REQ-SDK-052 asks for
     before such a host image can be installed at all.
@@ -475,7 +475,7 @@ requirements:
   title: Evidence for the way back
   text: If no recorded power-cut sweep shows the way back to the maker's whole package, then the SDK shall refuse the
     write to a unit that runs an image of this project.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -487,13 +487,13 @@ requirements:
   verificationCriteria: Tests in gate.rs. A sweep by the maker's firmware, one of the data records alone, one in
     another order, one without the image that wrote and one with a brick do not count. sweep_run.rs shows that the driver
     records who wrote and in which order.
-  notes: Not approved. For the rescue image a sweep with any build counts, so that another build on the unit never blocks
+  notes: Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. For the rescue image a sweep with any build counts, so that another build on the unit never blocks
     the way back.
 - id: REQ-SDK-551
   title: Cuts of a sweep with the rescue image
   text: Where an image of this project takes part in a power-cut sweep, the SDK shall also leave the sector of the cut
     erased as 0xFF, split inside the size field in both directions, and unreadable.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-UPDATE
   category: functional
@@ -505,12 +505,12 @@ requirements:
   verificationCriteria: Tests in logcut/tests.rs and sweep_run.rs. The plan holds the cuts, the gate refuses a sweep without
     them, and an unreadable sector counts only with the read error in its recovery and none at its end. The plan of a
     sweep of the maker's own service keeps its digest.
-  notes: 'Not approved. No run was made with the real image.'
+  notes: 'Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. No run was made with the real image.'
 - id: REQ-SDK-552
   title: An interrupted install undone
   text: When a power cut interrupts the install of a host image of this project, the SDK shall show by a power-cut sweep
     that the maker's whole package can be written back from every cut.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -521,13 +521,13 @@ requirements:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs. The final card holds every record of the maker's package. The
     gate asks for this sweep besides the one that completes the install, and neither counts as the other.
-  notes: 'Not approved. The install itself stays refused for every real unit.'
+  notes: 'Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. The install itself stays refused for every real unit.'
 - id: REQ-SDK-553
   title: The way back that the maker's firmware writes
   text: Where an image of this project lets the maker's firmware write the maker's package, the SDK shall accept in a
     power-cut sweep a cut that damages record 1 only with a recovery through that image for each kind of damage, begun
     after the start of the maker's firmware failed.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -539,12 +539,12 @@ requirements:
   verificationCriteria: Tests in logcut/tests.rs and sweep_run.rs, with record 1 before record 0 and after it. A kind
     of damage without a late recovery refuses the sweep. A valid record 1 whose firmware does not start is not
     recovered.
-  notes: Not approved. That the service has no time limit there is read from the simulated time in the log.
+  notes: Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. That the service has no time limit there is read from the simulated time in the log.
 - id: REQ-SDK-554
   title: Evidence of a rescue image that replaces itself
   text: The SDK shall record a power-cut sweep in which one image of this project writes another as evidence of its own
     kind, which counts for no write to a unit.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -555,12 +555,12 @@ requirements:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs. The sweep fails unless the unit refuses the maker's record 1
     after every recovery and the card stays as it was.
-  notes: 'Not approved. The refusal is the client''s reading of the unit''s answer to cmd 4.'
+  notes: 'Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. The refusal is the client''s reading of the unit''s answer to cmd 4.'
 - id: REQ-SDK-555
   title: One model of the unit in a sweep
   text: If the simulator runs of a power-cut sweep differ in their options for the unit, then the SDK shall refuse the
     sweep.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -571,11 +571,11 @@ requirements:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs. A parent with another loader is refused before any run, and steps
     made with other run-args are not taken.
-  notes: 'Not approved.'
+  notes: 'Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down.'
 - id: REQ-SDK-559
   title: Options of a sweep on record
   text: The SDK shall record with an accepted power-cut sweep the options that its simulator runs name for the unit.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -585,12 +585,12 @@ requirements:
   verificationMethods:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs read the options from the record of an accepted sweep.
-  notes: 'Not approved. It was the second half of REQ-SDK-555.'
+  notes: 'Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. It was the second half of REQ-SDK-555.'
 - id: REQ-SDK-556
   title: Build of the rescue image and its sweep
   text: When a unit with the rescue image is written, the SDK shall warn, and not refuse the write, if the recorded sweep
     of the way back was not made with the build that the unit reports.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-UPDATE
   category: functional
@@ -601,12 +601,12 @@ requirements:
   - test
   verificationCriteria: Tests in device_tests.rs. The same build gives no warning; another one, and one that is not named, give a
     warning and a complete write.
-  notes: Not approved.
+  notes: Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down. The owner was told that this one warns and still writes.
 - id: REQ-SDK-557
   title: Unlock of record 0
   text: If the rescue image can read neither host copy, then the SDK shall send the unlock only for the maker's whole
     package, after a question of its own that names the risk, and write on the same connection.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -617,7 +617,7 @@ requirements:
   - test
   verificationCriteria: Tests in device_tests.rs. Only the exact phrase unlocks; every other answer leaves the card as it was. A
     unit with one readable copy and one with the maker's firmware are never asked. By hand, real_sim.rs with the real image.
-  notes: Not approved.
+  notes: Approved by the project owner on 2026-12-28, in conversation; an AI agent wrote it down.
 - id: REQ-SDK-558
   title: Refusal of a sweep before its first run
   text: When the user starts a power-cut sweep, the SDK shall refuse it before its first cut if the parent run, the

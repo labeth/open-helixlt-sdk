@@ -239,5 +239,5 @@ health:
   - crates/lpc40xx-pac/src/lpc407x/**
   baseline:
     file: health-baseline.json
-    decision: ADR-SDK-HEALTH-BASELINE
-  policyDecision: ADR-SDK-POAM-LOCATED
+    decision: ADR-SDK-HEALTH-DEBT-RELEASE
+  policyDecision: ADR-SDK-HEALTH-DEBT-RELEASE

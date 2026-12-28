@@ -44,9 +44,10 @@ the Rust workspaces; it names the scripts that a person runs, with the reason. T
 
 ## Known to fail
 
-On 28 December 2026 these are red.
+On 28 December 2026 no check that runs on every push is known to fail.
 
-| Check | Where it runs | Why |
-|---|---|---|
-| `model`, validation | every push | REQ-SDK-525, 550 to 557 and 559 are drafts: they settle what may be written to a unit, or what counts as evidence for it, and wait for the project owner. The job stops here, so what comes after it does not run |
-| `model`, code health | every push | 138 findings that the committed baseline does not hold, 127 of them already in the state that the firmware pins (the first commit) and 11 since, in files below the floor of 10.0, most of them in `hxupdate`, `helixlt-bsp` and `lpc43xx-hal` |
+## Known debt
+
+`model/health-baseline.json` lists 138 findings on code health in 25 files below the floor of 10.0. All were there before
+28 December 2026. The project owner accepted on that day that they are listed openly as debt (ADR-SDK-HEALTH-DEBT-RELEASE);
+nobody has gone through the single findings. A new or worse finding fails the job `model`, and the list may only get shorter.

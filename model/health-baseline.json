@@ -1,4 +1,833 @@
 {
   "schema": "engmod-health-baseline/1",
-  "entries": []
+  "entries": [
+    {
+      "path": "crates/helixlt-bsp/src/emmc_map.rs",
+      "function": "DataCheck.is_host_image",
+      "code": "health.complex_conditional",
+      "value": 7
+    },
+    {
+      "path": "crates/helixlt-bsp/src/emmc_map.rs",
+      "function": "DataCheck.is_host_image",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/helixlt-bsp/src/emmc_map.rs",
+      "function": "PartitionWrite.finish",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/helixlt-bsp/src/emmc_map.rs",
+      "function": "host_image_sections",
+      "code": "health.large_method",
+      "value": 55
+    },
+    {
+      "path": "crates/helixlt-bsp/src/emmc_map.rs",
+      "function": "twin_rule_table",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "BoardEmmc.copy_state",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "BoardEmmc.copy_state",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "BoardEmmc.copy_state",
+      "code": "health.complex_method",
+      "value": 11
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "BoardEmmc.finish_partition",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "Card.command",
+      "code": "health.complex_method",
+      "value": 10
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "an_unreadable_copy_keeps_the_bus_that_works",
+      "code": "health.large_assertion_block",
+      "value": 8
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/emmc.rs",
+      "function": "both_copies_unreadable",
+      "code": "health.large_assertion_block",
+      "value": 5
+    },
+    {
+      "path": "crates/helixlt-bsp/src/host/mod.rs",
+      "function": "enable_branches",
+      "code": "health.large_method",
+      "value": 71
+    },
+    {
+      "path": "crates/hxpkg/src/bin/hxpkg.rs",
+      "function": "rescue",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxpkg/src/bin/hxpkg.rs",
+      "function": "run",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxpkg/src/lint.rs",
+      "function": "lint_host_word18",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxpkg/src/lint.rs",
+      "function": "lint_host_word18",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "attest_sweep",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "attest_sweep",
+      "code": "health.complex_method",
+      "value": 12
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "attest_sweep",
+      "code": "health.large_method",
+      "value": 78
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "simulator_only_options",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "sweep_target",
+      "code": "health.complex_method",
+      "value": 12
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "sweep_target",
+      "code": "health.large_method",
+      "value": 62
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "update_or_unlock",
+      "code": "health.excess_arguments",
+      "value": 4
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "update_usbip",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "update_usbip",
+      "code": "health.large_method",
+      "value": 55
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "write_device",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate.rs",
+      "function": "write_device",
+      "code": "health.large_method",
+      "value": 59
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate/device_tests.rs",
+      "function": "commands",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate/device_tests.rs",
+      "function": "every_advised_command_fits_its_state",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/bin/hxupdate/device_tests.rs",
+      "function": "every_advised_command_fits_its_state",
+      "code": "health.large_method",
+      "value": 70
+    },
+    {
+      "path": "crates/hxupdate/src/client.rs",
+      "function": "Session.reply_timeout_for",
+      "code": "health.complex_method",
+      "value": 11
+    },
+    {
+      "path": "crates/hxupdate/src/client.rs",
+      "function": "check_rescue_unit",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/client.rs",
+      "function": "end_session",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/client.rs",
+      "function": "update_prepared",
+      "code": "health.complex_method",
+      "value": 16
+    },
+    {
+      "path": "crates/hxupdate/src/client.rs",
+      "function": "update_prepared",
+      "code": "health.large_method",
+      "value": 73
+    },
+    {
+      "path": "crates/hxupdate/src/client.rs",
+      "function": "write_rescue_unit",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/diag.rs",
+      "function": "Client.record0",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/diag.rs",
+      "function": "Client.record0",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/diag.rs",
+      "function": "Rescue.send",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/hxupdate/src/diag.rs",
+      "function": "Rescue.send",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "SimRun.line",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "SimRun.line",
+      "code": "health.large_method",
+      "value": 55
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "a_real_log_with_a_loader_names_its_image",
+      "code": "health.large_assertion_block",
+      "value": 5
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "missing_for_own_unit.ordered",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "missing_full_sweep",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "missing_full_sweep",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "missing_install.counts",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "missing_install.swept",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "missing_subset",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "named",
+      "code": "health.excess_arguments",
+      "value": 4
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "named",
+      "code": "health.primitive_obsession",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "our_unit_takes_the_makers_whole_package_only",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "our_unit_takes_the_makers_whole_package_only",
+      "code": "health.large_method",
+      "value": 119
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "qualifies",
+      "code": "health.large_method",
+      "value": 50
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "record_firmware_sweep",
+      "code": "health.large_method",
+      "value": 61
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "started_host_image",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "the_starts_of_a_chosen_loader_name_the_image",
+      "code": "health.large_method",
+      "value": 56
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "way_back_sweep_of",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/gate.rs",
+      "function": "way_back_sweep_of",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Tear.sector",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Tear.text",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Verifier.line_inner",
+      "code": "health.large_method",
+      "value": 50
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Verifier.recovery",
+      "code": "health.large_method",
+      "value": 50
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Verifier.refused",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Verifier.refused",
+      "code": "health.complex_method",
+      "value": 10
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Verifier.refused",
+      "code": "health.large_method",
+      "value": 51
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "Verifier.stage_inner",
+      "code": "health.large_method",
+      "value": 55
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "damage",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/logcut.rs",
+      "function": "way_of",
+      "code": "health.complex_method",
+      "value": 10
+    },
+    {
+      "path": "crates/hxupdate/src/logcut/tests.rs",
+      "function": "World.line_rec",
+      "code": "health.large_method",
+      "value": 56
+    },
+    {
+      "path": "crates/hxupdate/src/logcut/tests.rs",
+      "function": "a_rescue_sweep_has_the_harder_tears",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/logcut/tests.rs",
+      "function": "the_gate_checks_the_harder_tears",
+      "code": "health.large_method",
+      "value": 50
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Config.check",
+      "code": "health.complex_method",
+      "value": 14
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.check",
+      "code": "health.complex_method",
+      "value": 10
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.check",
+      "code": "health.large_method",
+      "value": 61
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.plan",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.plan",
+      "code": "health.large_method",
+      "value": 53
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.recovery_words",
+      "code": "health.brain_method",
+      "value": 10
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.recovery_words",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.recovery_words",
+      "code": "health.complex_method",
+      "value": 10
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.recovery_words",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.recovery_words",
+      "code": "health.large_method",
+      "value": 53
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.run_with_client",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.run_with_client",
+      "code": "health.large_method",
+      "value": 64
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.service_of",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.sweep",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.sweep",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "Sweep.sweep",
+      "code": "health.large_method",
+      "value": 53
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "job_of",
+      "code": "health.complex_method",
+      "value": 15
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun.rs",
+      "function": "run",
+      "code": "health.large_method",
+      "value": 63
+    },
+    {
+      "path": "crates/hxupdate/src/sweeprun/before.rs",
+      "function": "Sweep.trial",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/src/testpkg.rs",
+      "function": "with_rescue_stand_in",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/unit.rs",
+      "function": "Unit.dispatch",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/unit.rs",
+      "function": "Unit.session_request",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/unit.rs",
+      "function": "rescue_refusal",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/hxupdate/src/unit.rs",
+      "function": "rescue_refusal",
+      "code": "health.excess_arguments",
+      "value": 4
+    },
+    {
+      "path": "crates/hxupdate/src/units.rs",
+      "function": "wait_for_rescue",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/hxupdate/src/usb.rs",
+      "function": "Identity.of",
+      "code": "health.complex_method",
+      "value": 13
+    },
+    {
+      "path": "crates/hxupdate/src/usb.rs",
+      "function": "a_unit_is_known_by_what_it_shows.of",
+      "code": "health.excess_arguments",
+      "value": 4
+    },
+    {
+      "path": "crates/hxupdate/tests/attest_way_back.rs",
+      "function": "a_way_back_of_all_16_records_is_recorded",
+      "code": "health.large_assertion_block",
+      "value": 6
+    },
+    {
+      "path": "crates/hxupdate/tests/attest_way_back.rs",
+      "function": "an_install_undone_at_every_cut_is_recorded",
+      "code": "health.large_assertion_block",
+      "value": 5
+    },
+    {
+      "path": "crates/hxupdate/tests/attest_way_back.rs",
+      "function": "sweep",
+      "code": "health.brain_method",
+      "value": 16
+    },
+    {
+      "path": "crates/hxupdate/tests/attest_way_back.rs",
+      "function": "sweep",
+      "code": "health.complex_method",
+      "value": 16
+    },
+    {
+      "path": "crates/hxupdate/tests/attest_way_back.rs",
+      "function": "sweep",
+      "code": "health.deep_nesting",
+      "value": 4
+    },
+    {
+      "path": "crates/hxupdate/tests/attest_way_back.rs",
+      "function": "sweep",
+      "code": "health.large_method",
+      "value": 141
+    },
+    {
+      "path": "crates/hxupdate/tests/device_safety.rs",
+      "function": "write_with",
+      "code": "health.excess_arguments",
+      "value": 4
+    },
+    {
+      "path": "crates/hxupdate/tests/real_sim.rs",
+      "function": "a_part_of_a_sweep_with_the_real_simulator",
+      "code": "health.large_method",
+      "value": 87
+    },
+    {
+      "path": "crates/hxupdate/tests/real_sim.rs",
+      "function": "an_unlock_over_usbip",
+      "code": "health.large_method",
+      "value": 64
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "Run.finish",
+      "code": "health.complex_method",
+      "value": 10
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "Run.new",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "Run.new",
+      "code": "health.complex_method",
+      "value": 13
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "Run.new",
+      "code": "health.large_method",
+      "value": 52
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "Run.verdict",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "Run.verdict",
+      "code": "health.complex_method",
+      "value": 12
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "a_self_update_is_evidence_of_its_own",
+      "code": "health.large_method",
+      "value": 62
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "a_way_back_sweep_recovers_with_the_service_that_starts",
+      "code": "health.large_method",
+      "value": 64
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "an_install_sweep_names_its_writer",
+      "code": "health.large_method",
+      "value": 82
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "main",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "the_maker_writes_itself_back_in_both_orders",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "the_maker_writes_itself_back_in_both_orders",
+      "code": "health.large_method",
+      "value": 92
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "update",
+      "code": "health.complex_method",
+      "value": 13
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "update",
+      "code": "health.large_method",
+      "value": 63
+    },
+    {
+      "path": "crates/hxupdate/tests/sweep_run.rs",
+      "function": "what_the_record_refuses_shows_at_the_start",
+      "code": "health.large_method",
+      "value": 57
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Ctl.rd",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Ctl.wr",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Emmc.steps",
+      "code": "health.excess_arguments",
+      "value": 4
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Model.cmd",
+      "code": "health.bumpy_road",
+      "value": 2
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Model.cmd",
+      "code": "health.complex_method",
+      "value": 14
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Model.status",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Model.status",
+      "code": "health.complex_method",
+      "value": 13
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "Model.status",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "cmd_word",
+      "code": "health.complex_method",
+      "value": 9
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "every_hang_ends_in_time",
+      "code": "health.complex_conditional",
+      "value": 3
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "every_hang_ends_in_time",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/sdmmc.rs",
+      "function": "every_hang_ends_in_time",
+      "code": "health.deep_nesting",
+      "value": 3
+    },
+    {
+      "path": "crates/lpc43xx-hal/src/wwdt.rs",
+      "function": "Chip.write",
+      "code": "health.complex_method",
+      "value": 8
+    },
+    {
+      "path": "scripts/test_reachable.py",
+      "function": "Reachable.test_every_feature_that_code_asks_for_is_checked_in_a_job",
+      "code": "health.deep_nesting",
+      "value": 3
+    }
+  ]
 }
