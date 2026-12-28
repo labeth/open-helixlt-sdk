@@ -26,7 +26,7 @@ reason = "register access: a silent truncating `as` hides a wrong field width"
 crates = ["adsp2146x-defs", "helixlt-bsp", "lpc40xx-hal", "lpc43xx-hal"]
 [workspace.lint.baseline]
 "adsp2146x-defs" = 1
-"helixlt-bsp" = 53
+"helixlt-bsp" = 52
 "lpc40xx-hal" = 5
 "lpc43xx-hal" = 18
 
@@ -37,7 +37,6 @@ reason = "register access: a signed value cast to unsigned is usually a bug"
 crates = ["adsp2146x-defs", "helixlt-bsp", "lpc40xx-hal", "lpc43xx-hal"]
 [workspace.lint.baseline]
 "helixlt-bsp" = 8
-"lpc43xx-hal" = 1
 
 [[workspace.lint]]
 name = "clippy::indexing_slicing"
@@ -45,9 +44,9 @@ added = "2026-11-27"
 reason = "update packages, eMMC images and link frames come from outside: no input may panic the update tool or the firmware"
 crates = ["hxpkg", "hxupdate", "helixlt-bsp"]
 [workspace.lint.baseline]
-"helixlt-bsp" = 131
-"hxpkg" = 62
-"hxupdate" = 49
+"helixlt-bsp" = 128
+"hxpkg" = 53
+"hxupdate" = 46
 
 [[workspace.lint]]
 name = "clippy::arithmetic_side_effects"
@@ -55,6 +54,6 @@ added = "2026-11-27"
 reason = "update packages, eMMC images and link frames come from outside: lengths and offsets must not overflow"
 crates = ["hxpkg", "hxupdate", "helixlt-bsp"]
 [workspace.lint.baseline]
-"helixlt-bsp" = 169
+"helixlt-bsp" = 165
 "hxpkg" = 51
-"hxupdate" = 71
+"hxupdate" = 70

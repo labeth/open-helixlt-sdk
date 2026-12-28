@@ -11,7 +11,7 @@ pub fn swap_words(data: &[u8]) -> Vec<u8> {
     assert!(data.len().is_multiple_of(4), "length not a multiple of 4");
     let mut out = Vec::with_capacity(data.len());
     for w in data.chunks_exact(4) {
-        out.extend_from_slice(&[w[3], w[2], w[1], w[0]]);
+        out.extend(w.iter().rev());
     }
     out
 }
@@ -64,7 +64,9 @@ impl Fletcher {
         );
         let (mut a, mut b) = (self.a, self.b);
         for w in le_bytes.chunks_exact(4) {
-            a = a.wrapping_add(u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
+            let mut le = [0; 4];
+            le.copy_from_slice(w);
+            a = a.wrapping_add(u32::from_le_bytes(le));
             b = b.wrapping_add(a);
         }
         self.a = a;

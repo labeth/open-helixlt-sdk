@@ -29,24 +29,30 @@ struct Link {
 }
 
 impl Transport for Link {
+    // TRLC-LINKS: REQ-SDK-522
     fn target(&self) -> hxupdate::transport::Target {
         hxupdate::transport::Target::Device
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn may_write(&self) -> bool {
         true
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn reply_timeout(&self) -> Duration {
         Duration::from_millis(500)
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn send(&mut self, t: &[u8]) -> Result<(), TransportError> {
         self.inner.send(t)
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn recv(&mut self) -> Result<Option<Vec<u8>>, TransportError> {
         self.inner.recv()
     }
 }
 
 impl Drop for Link {
+    // TRLC-LINKS: REQ-SDK-522
     fn drop(&mut self) {
         self.unit.replace(self.inner.dev.unit.clone());
     }
@@ -67,6 +73,7 @@ struct Desk {
 
 impl Bench for Desk {
     type Link = Link;
+    // TRLC-LINKS: REQ-SDK-557
     fn unit(&mut self, wait: Option<Duration>) -> Result<usb::Found, String> {
         self.waited = wait;
         if wait.is_some() && self.identity != usb::Identity::Rescue {
@@ -82,15 +89,19 @@ impl Bench for Desk {
             },
         })
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn input(&mut self) -> Box<dyn BufRead + '_> {
         Box::new(Cursor::new(self.answers.pop_front().unwrap_or_default()))
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn awake(&mut self) -> Result<Awake, String> {
         Awake::hold(self.sleep_tool)
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn power(&self) -> awake::Power {
         self.power
     }
+    // TRLC-LINKS: REQ-SDK-522
     fn open(
         &mut self,
         _: &usb::Found,
@@ -118,6 +129,7 @@ struct World {
 }
 
 /// The example known-sites file with the whole ones of `packages` as the maker's.
+// TRLC-LINKS: REQ-SDK-522
 fn sites_naming(packages: &[(&str, &Package)]) -> String {
     let example = include_str!("../../../tests/data/known-sites.txt");
     let kept = example
@@ -142,6 +154,7 @@ fn sites_naming(packages: &[(&str, &Package)]) -> String {
 
 impl World {
     /// `packages`: file name, contents. All count as the maker's; `unproven` has no recorded run.
+    // TRLC-LINKS: REQ-SDK-522
     fn new(name: &str, packages: &[(&str, &Package)], unproven: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("hxupdate-dev-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -160,11 +173,13 @@ impl World {
         w
     }
 
+    // TRLC-LINKS: REQ-SDK-520
     fn path(&self, name: &str) -> String {
         self.dir.join(name).display().to_string()
     }
 
     /// Run `line` as a shell and this program read it, on `desk`.
+    // TRLC-LINKS: REQ-SDK-522
     fn run(&self, line: &str, desk: &mut Desk) -> Result<bool, String> {
         let args = words(line);
         let cli = Cli::try_parse_from(&args).unwrap_or_else(|e| panic!("{line}\n{e}"));
@@ -178,6 +193,7 @@ impl World {
     }
 
     /// The command of the general recovery text with the files of this world in it.
+    // TRLC-LINKS: REQ-SDK-522
     fn general(&self, baseline: &str, package: &str) -> String {
         let text = recovery::text(&recovery::Way::in_words());
         let from = text.find("hxupdate update --device").unwrap();
@@ -197,6 +213,7 @@ impl World {
     }
 
     /// The first command of an update, with `options` before the package.
+    // TRLC-LINKS: REQ-SDK-522
     fn first(&self, baseline: &str, options: &str, package: &str) -> String {
         format!(
             "hxupdate update --device --i-understand-the-risks --log {} --known-sites {} \
@@ -210,11 +227,13 @@ impl World {
     }
 
     /// The recovery command that the update `line` shows before it writes.
+    // TRLC-LINKS: REQ-SDK-522
     fn way_back_of(&self, line: &str) -> String {
         self.way_back_from(line, usb::Identity::Maker)
     }
 
     /// The same for a unit that shows itself as `identity`.
+    // TRLC-LINKS: REQ-SDK-525
     fn way_back_from(&self, line: &str, identity: usb::Identity) -> String {
         let Cmd::Update(a) = Cli::try_parse_from(words(line)).unwrap().cmd else {
             panic!()
@@ -222,18 +241,21 @@ impl World {
         with_job(&a, |job| Ok(recovery::command(&way_back(job, identity)))).unwrap()
     }
 
+    // TRLC-LINKS: REQ-SDK-522
     fn log(&self, name: &str) -> String {
         fs::read_to_string(self.dir.join(name)).unwrap_or_default()
     }
 }
 
 impl Drop for World {
+    // TRLC-LINKS: REQ-SDK-522
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
     }
 }
 
 /// The words of a command line, as a shell gives them to the program.
+// TRLC-LINKS: REQ-SDK-056
 fn words(line: &str) -> Vec<String> {
     let script = format!("hxupdate() {{ printf '%s\\n' \"$@\"; }}\n{line}");
     let o = std::process::Command::new("sh")
@@ -248,6 +270,7 @@ fn words(line: &str) -> Vec<String> {
 }
 
 /// The sweep of the way back to `maker` from a unit that runs record 0 of `ours`.
+// TRLC-LINKS: REQ-SDK-525
 fn way_back_run(maker: &Package, ours: &Package, known: &Known) -> SimRun {
     let full = evidence(maker, known);
     let sweep = |r: &SimRun| r.target == gate::RUN_WAY_BACK_SWEEP;
@@ -259,6 +282,7 @@ fn way_back_run(maker: &Package, ours: &Package, known: &Known) -> SimRun {
 }
 
 /// The runs that qualify package `p` for a unit, as `attest-*` would record them.
+// TRLC-LINKS: REQ-SDK-522
 fn evidence(p: &Package, known: &Known) -> Vec<SimRun> {
     let run = |key: String, target: &str| SimRun {
         key,
@@ -326,6 +350,7 @@ fn evidence(p: &Package, known: &Known) -> Vec<SimRun> {
 }
 
 /// A desk with a unit that runs `p`, in footswitch update mode, and a user who confirms `writes`.
+// TRLC-LINKS: REQ-SDK-522
 fn desk(p: &Package, writes: &Package) -> Desk {
     let mut u = Unit::new(LoaderPolicy::FallbackHeader);
     u.install(p);
@@ -344,24 +369,28 @@ fn desk(p: &Package, writes: &Package) -> Desk {
 
 impl Desk {
     /// Zero the header of partition `i`, as a power cut while it is written leaves it.
+    // TRLC-LINKS: REQ-SDK-522
     fn damage(&self, i: u32) {
         let lba = for_record(i).unwrap().header_lba;
         let at = lba.checked_mul(SECTOR).unwrap();
         self.unit.borrow_mut().emmc.write(at, &[0; 16]);
     }
 
+    // TRLC-LINKS: REQ-SDK-522
     fn sent(&self, cmd: u8) -> usize {
         let u = self.unit.borrow();
         u.handled.iter().filter(|c| **c == cmd).count()
     }
 
     /// The unit starts normally and holds `p`.
+    // TRLC-LINKS: REQ-SDK-522
     fn runs(&self, p: &Package) -> bool {
         let mut u = self.unit.borrow_mut();
         matches!(u.boot(), Boot::Normal { .. }) && holds(&u, p)
     }
 }
 
+// TRLC-LINKS: REQ-SDK-522
 fn subset(p: &Package, keep: std::ops::Range<u32>) -> Package {
     let recs = keep.map(|i| p.archive.record(i).unwrap().clone());
     Package::new(hxpkg::Archive::new(recs.collect()))
@@ -581,6 +610,7 @@ fn an_inspection_of_a_unit_never_ends_as_if_all_were_well() {
 }
 
 /// `p` with a host image that declares this project's update service, as our firmware has it.
+// TRLC-LINKS: REQ-SDK-525
 fn with_our_host(p: &Package) -> Package {
     let mut q = p.clone();
     for i in 0..2 {
@@ -815,6 +845,7 @@ fn the_unit_with_the_rescue_image_says_what_it_runs() {
 }
 
 /// The complete update commands in a text of this tool.
+// TRLC-LINKS: REQ-SDK-056
 fn commands(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (at, _) in text.match_indices("hxupdate update --device") {

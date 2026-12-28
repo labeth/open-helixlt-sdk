@@ -85,6 +85,15 @@ catalog:
   - id: EVT-UART-BYTE-LOST
     name: a received byte is spoiled in a UART that sends
     definition: A received byte arrives damaged or is lost in a UART that sends at the same time.
+  - id: EVT-INSTALL-CUT
+    name: a power cut interrupts the install of a host image of this project
+    definition: The power fails in a simulator run between the first and the last write of the install.
+  - id: EVT-RESCUE-UNIT-WRITTEN
+    name: a unit with the rescue image is written
+    definition: hxupdate writes to a unit that shows the identity of the rescue image.
+  - id: EVT-SWEEP-START
+    name: the user starts a power-cut sweep
+    definition: The user starts a power-cut sweep on the simulator.
   states:
   - id: CST-UPDATE-RUNNING
     name: an update is in progress
@@ -96,9 +105,31 @@ catalog:
     name: a unit is written
     definition: A unit is written.
   - id: CST-OWN-UPDATE-MODE
-    name: a unit is in the update mode of this project's own firmware
-    definition: A unit is in the update mode of this project's own firmware.
+    name: a unit shows the USB identity of this project's own firmware
+    definition: A unit is in the update mode of this project's own firmware, or runs its rescue image.
+  features:
+  - id: FEAT-SWEEP-OWN-IMAGE
+    name: an image of this project takes part in a power-cut sweep
+    definition: An image of this project writes in the sweep, or is installed by it.
+  - id: FEAT-MAKER-WRITES-BACK
+    name: an image of this project lets the maker's firmware write the maker's package
+    definition: An image of this project starts the maker's firmware, whose update service writes the maker's package.
   conditions:
+  - id: CND-RESCUE-REPORT-OTHER
+    name: what a rescue image reports differs from the package named by the user
+    definition: The hash that the image reports, or record 0 on its card, is not that of the package.
+  - id: CND-SIM-RUN-SHORT
+    name: a simulator run of a power-cut sweep ends early
+    definition: The run does not go to its end.
+  - id: CND-NO-WAY-BACK-SWEEP
+    name: no recorded power-cut sweep shows the way back to the maker's whole package
+    definition: No recorded sweep shows the maker's whole package written by an image of this project with records 0 and 1 last.
+  - id: CND-SWEEP-OPTIONS-DIFFER
+    name: the simulator runs of a power-cut sweep differ in their options for the unit
+    definition: Two of its runs, the parent among them, name different options for the unit.
+  - id: CND-NO-HOST-COPY
+    name: the rescue image can read neither host copy
+    definition: Neither copy of the host firmware on the card can be read by the rescue image.
   - id: CND-LINK-FRAME-LOST
     name: a link frame fails
     definition: A frame of the host-DSP link protocol does not arrive, or arrives with a failed integrity check.

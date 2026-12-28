@@ -542,7 +542,7 @@ const PER_RUN: [&str; 8] = [
 /// How the simulator of `log` modelled the unit: every word of its `run-config:` line that is not of the run
 /// alone ([`PER_RUN`]), such as `loader=`, `chip-restarts=` or `emmc-addressing=`, joined by `|`; empty
 /// without any. A word that this tool does not know counts as well.
-// TRLC-LINKS: REQ-SDK-052, REQ-SDK-555
+// TRLC-LINKS: REQ-SDK-052, REQ-SDK-555, REQ-SDK-559
 pub fn sim_options(log: &str) -> String {
     let line = log
         .lines()
@@ -3790,7 +3790,7 @@ emmc: 0 blocks written
     }
 
     /// What a run line says about the simulator's model of the unit, and that all runs of a sweep had the same.
-    // TRLC-LINKS: REQ-SDK-052, REQ-SDK-555
+    // TRLC-LINKS: REQ-SDK-052, REQ-SDK-555, REQ-SDK-559
     #[test]
     fn the_options_for_the_unit_are_named() {
         let line = "run-config: dsp=on inputs=- script=- window=off usbip=on switches=- verdict=-";

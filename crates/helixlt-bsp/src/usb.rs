@@ -567,7 +567,7 @@ mod tests {
             }
             s
         };
-        assert_eq!(ifaces.len() as u8, CONFIG_HS[4]);
+        assert_eq!(ifaces.len(), usize::from(CONFIG_HS[4]));
         // AC class-specific total 46 (spec 08 §4.1 header wTotalLength).
         let ac_start = CONFIG_HS
             .windows(3)

@@ -439,8 +439,8 @@ requirements:
     run or without the sweep; cli_golden.rs records an update and a sweep with a package of the maker and with another.
 - id: REQ-SDK-548
   title: The build on the unit is named
-  text: If the hash that a rescue image reports, or record 0 on its card, differs from the package named by the user,
-    then the SDK shall state that the unit is not shown to run that package.
+  text: If what a rescue image reports differs from the package named by the user, then the SDK shall state that
+    the unit is not shown to run that package.
   status: draft
   realizes:
   - CAP-SDK-SAFETY
@@ -453,12 +453,12 @@ requirements:
   verificationCriteria: Tests in diag.rs with a double of the rescue image's diagnostics. The build of the package is
     named; another hash, no hash, another record 0, a card that cannot be read, another protocol version and no
     answer are not. Only the requests that read are sent.
-  notes: Not approved. No write depends on it, so that an unknown build never blocks the way back. The image reports
-    its own hash, which finds a mix-up and not a forgery.
+  notes: 'Not approved. No write depends on it, so that an unknown build never blocks the way back. The image reports
+    its own hash, which finds a mix-up and not a forgery.'
 - id: REQ-SDK-549
   title: An unfinished simulator run is no result
-  text: If a simulator run of a power-cut sweep does not go to its end, then the SDK shall report an error for the cut
-    and record no result.
+  text: If a simulator run of a power-cut sweep ends early, then the SDK shall report an error for the cut and record
+    no result.
   status: draft
   realizes:
   - CAP-SDK-UPDATE
@@ -470,11 +470,11 @@ requirements:
   - test
   verificationCriteria: Tests in sweep_run.rs with a stub simulator that dies and with a port that another program
     holds. Each item names the reason, no run counts as done, and the next call of the driver makes them all.
-  notes: Not approved. Before, a simulator that could not listen on its port counted as a unit that did not recover.
+  notes: 'Not approved. Before, a simulator that could not listen on its port counted as a unit that did not recover.'
 - id: REQ-SDK-550
   title: Evidence for the way back
-  text: If no recorded power-cut sweep shows the maker's whole package written by an image of this project with records
-    0 and 1 last, then the SDK shall refuse the write to a unit that runs such an image.
+  text: If no recorded power-cut sweep shows the way back to the maker's whole package, then the SDK shall refuse the
+    write to a unit that runs an image of this project.
   status: draft
   realizes:
   - CAP-SDK-SAFETY
@@ -491,7 +491,7 @@ requirements:
     the way back.
 - id: REQ-SDK-551
   title: Cuts of a sweep with the rescue image
-  text: Where an image of this project writes or is installed, the power-cut sweep shall also leave the sector of the cut
+  text: Where an image of this project takes part in a power-cut sweep, the SDK shall also leave the sector of the cut
     erased as 0xFF, split inside the size field in both directions, and unreadable.
   status: draft
   realizes:
@@ -505,7 +505,7 @@ requirements:
   verificationCriteria: Tests in logcut/tests.rs and sweep_run.rs. The plan holds the cuts, the gate refuses a sweep without
     them, and an unreadable sector counts only with the read error in its recovery and none at its end. The plan of a
     sweep of the maker's own service keeps its digest.
-  notes: Not approved. No run was made with the real image.
+  notes: 'Not approved. No run was made with the real image.'
 - id: REQ-SDK-552
   title: An interrupted install undone
   text: When a power cut interrupts the install of a host image of this project, the SDK shall show by a power-cut sweep
@@ -521,11 +521,11 @@ requirements:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs. The final card holds every record of the maker's package. The
     gate asks for this sweep besides the one that completes the install, and neither counts as the other.
-  notes: Not approved. The install itself stays refused for every real unit.
+  notes: 'Not approved. The install itself stays refused for every real unit.'
 - id: REQ-SDK-553
   title: The way back that the maker's firmware writes
-  text: Where the maker's firmware, started by an image of this project, writes the maker's package, the power-cut sweep
-    shall accept a cut that damages record 1 only with a recovery through that image for each kind of damage, begun
+  text: Where an image of this project lets the maker's firmware write the maker's package, the SDK shall accept in a
+    power-cut sweep a cut that damages record 1 only with a recovery through that image for each kind of damage, begun
     after the start of the maker's firmware failed.
   status: draft
   realizes:
@@ -555,11 +555,11 @@ requirements:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs. The sweep fails unless the unit refuses the maker's record 1
     after every recovery and the card stays as it was.
-  notes: Not approved. The refusal is the client's reading of the unit's answer to cmd 4.
+  notes: 'Not approved. The refusal is the client''s reading of the unit''s answer to cmd 4.'
 - id: REQ-SDK-555
   title: One model of the unit in a sweep
-  text: If two simulator runs of a power-cut sweep, its parent among them, name different options for the unit, then the
-    SDK shall refuse the sweep, and it shall record the options with a sweep that it accepts.
+  text: If the simulator runs of a power-cut sweep differ in their options for the unit, then the SDK shall refuse the
+    sweep.
   status: draft
   realizes:
   - CAP-SDK-SAFETY
@@ -571,11 +571,25 @@ requirements:
   - test
   verificationCriteria: Tests in gate.rs and sweep_run.rs. A parent with another loader is refused before any run, and steps
     made with other run-args are not taken.
-  notes: Not approved.
+  notes: 'Not approved.'
+- id: REQ-SDK-559
+  title: Options of a sweep on record
+  text: The SDK shall record with an accepted power-cut sweep the options that its simulator runs name for the unit.
+  status: draft
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  - FLOW-SDK-UPD-QUALIFY
+  verificationMethods:
+  - test
+  verificationCriteria: Tests in gate.rs and sweep_run.rs read the options from the record of an accepted sweep.
+  notes: 'Not approved. It was the second half of REQ-SDK-555.'
 - id: REQ-SDK-556
   title: Build of the rescue image and its sweep
-  text: When a unit with the rescue image is written, the SDK shall warn if the recorded sweep of the way back was not
-    made with the build that the unit reports, and shall not refuse the write for that.
+  text: When a unit with the rescue image is written, the SDK shall warn, and not refuse the write, if the recorded sweep
+    of the way back was not made with the build that the unit reports.
   status: draft
   realizes:
   - CAP-SDK-UPDATE
@@ -591,7 +605,7 @@ requirements:
 - id: REQ-SDK-557
   title: Unlock of record 0
   text: If the rescue image can read neither host copy, then the SDK shall send the unlock only for the maker's whole
-    package, after a question of its own that names the risk, and shall write on the same connection.
+    package, after a question of its own that names the risk, and write on the same connection.
   status: draft
   realizes:
   - CAP-SDK-SAFETY
@@ -606,8 +620,8 @@ requirements:
   notes: Not approved.
 - id: REQ-SDK-558
   title: Refusal of a sweep before its first run
-  text: Before the first cut of a power-cut sweep, the SDK shall refuse it if the parent run, the packages or the
-    configuration would keep its results from being recorded, whatever the cuts show.
+  text: When the user starts a power-cut sweep, the SDK shall refuse it before its first cut if the parent run, the
+    packages or the configuration would keep its results from being recorded, whatever the cuts show.
   status: draft
   realizes:
   - CAP-SDK-SAFETY
@@ -619,4 +633,4 @@ requirements:
   - test
   verificationCriteria: Tests in sweep_run.rs. Every such mistake is refused with its reason, and no cut and no run with a
     client was made.
-  notes: Not approved. What only the runs can show is listed in docs/sweep-run.md.
+  notes: 'Not approved. What only the runs can show is listed in docs/sweep-run.md.'

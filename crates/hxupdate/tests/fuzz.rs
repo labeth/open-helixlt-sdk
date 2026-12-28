@@ -25,7 +25,7 @@ impl Rng {
         self.0
     }
     fn below(&mut self, n: u64) -> u64 {
-        self.next() % n.max(1)
+        self.next().checked_rem(n.max(1)).unwrap()
     }
 }
 
@@ -81,7 +81,7 @@ fn mutate(r: &mut Rng, t: &mut Vec<u8>) {
     match r.below(5) {
         0 | 1 => flip_bits(r, t),
         2 => {
-            let i = r.below(t.len() as u64 + 1) as usize;
+            let i = r.below((t.len() as u64).saturating_add(1)) as usize;
             t.truncate(i);
         }
         3 => set_byte(r, t),
@@ -94,7 +94,7 @@ fn flip_bits(r: &mut Rng, t: &mut [u8]) {
     for _ in 0..=r.below(3) {
         if !t.is_empty() {
             let i = r.below(t.len() as u64) as usize;
-            t[i] ^= 1 << r.below(8);
+            *t.get_mut(i).unwrap() ^= 1 << r.below(8);
         }
     }
 }
@@ -104,7 +104,7 @@ fn set_byte(r: &mut Rng, t: &mut [u8]) {
         return;
     }
     let i = r.below(t.len() as u64) as usize;
-    t[i] = r.next() as u8;
+    *t.get_mut(i).unwrap() = r.next() as u8;
 }
 
 /// A word of a request field (chunk number, index, count).
@@ -112,13 +112,14 @@ fn set_word(r: &mut Rng, t: &mut [u8]) {
     if t.len() < 32 {
         return;
     }
-    let w = (r.below((t.len() as u64 - 4) / 4) * 4) as usize;
-    t[w..w + 4].copy_from_slice(&(r.below(0x2000) as u32).to_le_bytes());
+    let w = r.below(t.len().saturating_sub(4) as u64 / 4) as usize;
+    let v = (r.below(0x2000) as u32).to_le_bytes();
+    t.chunks_exact_mut(4).nth(w).unwrap().copy_from_slice(&v);
 }
 
 fn partition_of(lba: u64) -> bool {
     MAP.iter()
-        .any(|p| lba >= p.header_lba && lba < p.data_lba + p.capacity)
+        .any(|p| (p.header_lba..p.data_lba.saturating_add(p.capacity)).contains(&lba))
 }
 
 // TRLC-LINKS: REQ-SDK-513, REQ-SDK-501
@@ -236,7 +237,7 @@ impl Transport for Hostile {
                 }
                 _ => {
                     let i = self.r.below(t.len() as u64) as usize;
-                    t[i] = self.r.next() as u8;
+                    *t.get_mut(i).unwrap() = self.r.next() as u8;
                     Some(t)
                 }
             },

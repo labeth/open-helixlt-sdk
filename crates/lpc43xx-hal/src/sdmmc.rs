@@ -1287,7 +1287,7 @@ mod tests {
         for sector in [true, false] {
             let mut e = Emmc::new(FakeCard::new(sector));
             e.init(100).unwrap();
-            let data: Vec<u8> = (0..1024).map(|i| i as u8).collect();
+            let data: Vec<u8> = (0..=255).cycle().take(1024).collect();
             e.write_blocks(5, &data).unwrap();
             let arg = e.host.log.iter().rev().find(|c| c.0 == 25).unwrap().1;
             assert_eq!(arg, if sector { 5 } else { 5 * 512 });

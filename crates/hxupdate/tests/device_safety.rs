@@ -51,7 +51,7 @@ fn unit(version: u32) -> Unit {
 
 /// Zero the header of partition `i`, as a power cut while it is written leaves it.
 fn damage(u: &mut Unit, i: u32) {
-    let at = for_record(i).unwrap().header_lba * SECTOR;
+    let at = for_record(i).unwrap().header_lba.saturating_mul(SECTOR);
     u.emmc.write(at, &[0; 16]);
 }
 

@@ -23,7 +23,8 @@ packs from a folder.
 The workspace and the model depend on the sibling repositories, which are public. Every job checks
 them out next to this repository with `actions/checkout`, without a key or another secret:
 `open-helixlt-sim`, `open-sharc-toolchain`,
-`open-helixlt-sounds`, `open-helixlt-firmware`.
+`open-helixlt-sounds`, `open-helixlt-firmware`; the job `rust` also `open-sharc-sim`, at `SHARC_SIM_REF`, because
+it builds the compiler, whose workspace names it.
 
 The compiler is checked out at `TOOLCHAIN_REF`, the commit in the firmware's
 `dsp/TOOLCHAIN_PIN`; change both together. Actions of others are named by commit, with the version
@@ -47,6 +48,5 @@ On 28 December 2026 these are red.
 
 | Check | Where it runs | Why |
 |---|---|---|
-| `lint.sh ratchet` | every push | `helixlt-bsp`, `lpc43xx-hal`, `hxpkg` and `hxupdate` have more casts, indexing and unchecked arithmetic than the committed counts in `lint-ratchet.toml` |
-| `model`, validation | every push | REQ-SDK-525 and REQ-SDK-548 to 558 are drafts that nobody has approved. Some use terms that the catalogue does not know or have more than one "shall", and the catalogue's state CST-OWN-UPDATE-MODE is used by nothing yet. The job stops here, so what comes after it does not run |
+| `model`, validation | every push | REQ-SDK-525 and REQ-SDK-548 to 559 are drafts that nobody has approved. The job stops here, so what comes after it does not run |
 | `model`, code health | every push | 138 findings that the committed baseline does not hold, 127 of them already in the state that the firmware pins (the first commit) and 11 since, in files below the floor of 10.0, most of them in `hxupdate`, `helixlt-bsp` and `lpc43xx-hal` |

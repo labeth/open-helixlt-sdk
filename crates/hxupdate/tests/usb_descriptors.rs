@@ -50,17 +50,17 @@ fn text(d: &[u8]) -> Option<String> {
     assert_eq!(usize::from(*len), d.len());
     let units: Vec<u16> = rest
         .chunks(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .map(|c| u16::from_le_bytes(c.try_into().unwrap()))
         .collect();
     Some(String::from_utf16(&units).unwrap())
 }
 
 /// A device list entry from the descriptors a host reads.
 fn listed(d: &[u8; 18], strings: [&[u8]; 3]) -> Option<Found> {
-    let w = |i: usize| u16::from_le_bytes([d[i], d[i + 1]]);
+    let w = |i: usize| u16::from_le_bytes(*d.get(i..).unwrap().first_chunk().unwrap());
     let s = |i: usize| {
         strings
-            .get(usize::from(d[i]).wrapping_sub(1))
+            .get(usize::from(*d.get(i).unwrap()).wrapping_sub(1))
             .and_then(|b| text(b))
     };
     let shown = Shown {

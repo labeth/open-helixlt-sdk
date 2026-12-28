@@ -22,7 +22,9 @@ pub struct Layout {
 
 // TRLC-LINKS: REQ-SDK-040
 fn be32(b: &[u8], o: usize) -> u32 {
-    u32::from_be_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]])
+    let mut be = [0; 4];
+    be.copy_from_slice(&b[o..][..4]);
+    u32::from_be_bytes(be)
 }
 
 /// Parse a `FORM`/`L6FF` file into its chunks. A missing pad byte after the last odd-length

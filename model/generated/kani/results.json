@@ -19,7 +19,7 @@
         "unsatisfiable": 0,
         "unreachable": 0
       },
-      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+      "sourceSha256": "c218d8c9801a2028f5779034df5d882305b1bc64481d64065f6bf52b8c703519"
     },
     {
       "crate": "helixlt-bsp",
@@ -37,7 +37,7 @@
         "unsatisfiable": 0,
         "unreachable": 0
       },
-      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+      "sourceSha256": "c218d8c9801a2028f5779034df5d882305b1bc64481d64065f6bf52b8c703519"
     },
     {
       "crate": "helixlt-bsp",
@@ -55,7 +55,7 @@
         "unsatisfiable": 0,
         "unreachable": 0
       },
-      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+      "sourceSha256": "c218d8c9801a2028f5779034df5d882305b1bc64481d64065f6bf52b8c703519"
     },
     {
       "crate": "helixlt-bsp",
@@ -75,14 +75,14 @@
       },
       "unwind": 10,
       "unwindSource": "attribute",
-      "sourceSha256": "cda158358f992a927e0c13b75e83c5ddbaa81a91fc3edc9d304d1395132acdc7"
+      "sourceSha256": "c218d8c9801a2028f5779034df5d882305b1bc64481d64065f6bf52b8c703519"
     },
     {
       "crate": "hxpkg",
       "crateDir": "../crates/hxpkg",
       "harness": "checksum::verification::fletcher_record_bytes_round_trip",
       "file": "../crates/hxpkg/src/checksum.rs",
-      "line": 162,
+      "line": 164,
       "verdict": "successful",
       "checks": 150,
       "failedChecks": 0,
@@ -93,18 +93,18 @@
         "unsatisfiable": 0,
         "unreachable": 0
       },
-      "sourceSha256": "6b8d9a4c83e306e174abe894782cc7221bfffae9c8ea59c9ef04f5cc7831e68c"
+      "sourceSha256": "ee950f8ca5b8870aab1d6d332b9c3abfe1eedd1503f333315012939b203a2d48"
     },
     {
       "crate": "hxpkg",
       "crateDir": "../crates/hxpkg",
       "harness": "checksum::verification::fletcher_update_is_incremental",
       "file": "../crates/hxpkg/src/checksum.rs",
-      "line": 176,
+      "line": 178,
       "verdict": "successful",
-      "checks": 142,
+      "checks": 126,
       "failedChecks": 0,
-      "unreachableChecks": 3,
+      "unreachableChecks": 5,
       "covers": {
         "total": 1,
         "satisfied": 1,
@@ -113,18 +113,18 @@
       },
       "unwind": 4,
       "unwindSource": "attribute",
-      "sourceSha256": "6b8d9a4c83e306e174abe894782cc7221bfffae9c8ea59c9ef04f5cc7831e68c"
+      "sourceSha256": "ee950f8ca5b8870aab1d6d332b9c3abfe1eedd1503f333315012939b203a2d48"
     },
     {
       "crate": "hxpkg",
       "crateDir": "../crates/hxpkg",
       "harness": "checksum::verification::fletcher_zero_words_match_zero_bytes",
       "file": "../crates/hxpkg/src/checksum.rs",
-      "line": 190,
+      "line": 192,
       "verdict": "successful",
-      "checks": 183,
+      "checks": 167,
       "failedChecks": 0,
-      "unreachableChecks": 3,
+      "unreachableChecks": 5,
       "covers": {
         "total": 1,
         "satisfied": 1,
@@ -133,7 +133,7 @@
       },
       "unwind": 5,
       "unwindSource": "attribute",
-      "sourceSha256": "6b8d9a4c83e306e174abe894782cc7221bfffae9c8ea59c9ef04f5cc7831e68c"
+      "sourceSha256": "ee950f8ca5b8870aab1d6d332b9c3abfe1eedd1503f333315012939b203a2d48"
     },
     {
       "crate": "hxupdate",
@@ -153,7 +153,7 @@
       },
       "unwind": 6,
       "unwindSource": "attribute",
-      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+      "sourceSha256": "0e8d47fcde9868a2f3fff4b705b7b743cf7902fc63a5d12f9347951401703b6e"
     },
     {
       "crate": "hxupdate",
@@ -173,7 +173,7 @@
       },
       "unwind": 13,
       "unwindSource": "attribute",
-      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+      "sourceSha256": "0e8d47fcde9868a2f3fff4b705b7b743cf7902fc63a5d12f9347951401703b6e"
     },
     {
       "crate": "hxupdate",
@@ -193,7 +193,7 @@
       },
       "unwind": 8,
       "unwindSource": "attribute",
-      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+      "sourceSha256": "0e8d47fcde9868a2f3fff4b705b7b743cf7902fc63a5d12f9347951401703b6e"
     },
     {
       "crate": "hxupdate",
@@ -213,7 +213,7 @@
       },
       "unwind": 13,
       "unwindSource": "attribute",
-      "sourceSha256": "804f58fe42b95e0193c8cc0af89092427a60b1cfa571da10583da59da4384f29"
+      "sourceSha256": "0e8d47fcde9868a2f3fff4b705b7b743cf7902fc63a5d12f9347951401703b6e"
     },
     {
       "crate": "lpc43xx-hal",
@@ -231,7 +231,7 @@
         "unsatisfiable": 0,
         "unreachable": 0
       },
-      "sourceSha256": "e5aec9b6ab351e83a957337a2d89b8c97f0f5d404990cb65a534ab15408ecbb9"
+      "sourceSha256": "9b9541221e22116d87c8cd27dd957023d47b0ed4992d54a63a2104dde7e136a8"
     }
   ]
 }

@@ -878,11 +878,15 @@ mod tests {
         }
     }
 
+    fn len32(b: &[u8]) -> u32 {
+        u32::try_from(b.len()).unwrap()
+    }
+
     /// An image with sections `(load address, bytes, gap behind them)`.
     fn sections(entry: u32, count: u32, sections: &[(u32, u32, u32)]) -> Vec<u8> {
         let mut img = vec![0u8; HOST_IMAGE_HEADER_LEN];
         for &(to, size, gap) in sections {
-            let next = img.len() as u32 + 12 + size + gap;
+            let next = len32(&img) + 12 + size + gap;
             for v in [size, to, next] {
                 img.extend(v.to_le_bytes());
             }
@@ -890,7 +894,7 @@ mod tests {
         }
         let words = [
             HOST_IMAGE_MAGIC,
-            img.len() as u32,
+            len32(&img),
             crc32(&img[HOST_IMAGE_HEADER_LEN..]),
             HOST_IMAGE_FORMAT,
             count,
@@ -969,8 +973,8 @@ mod tests {
             (0x3C, 0),
             (0x3C, 0x13F),
             (0x3C, 0x144),
-            (0x3C, good.len() as u32),
-            (0x3C, good.len() as u32 + 1),
+            (0x3C, len32(&good)),
+            (0x3C, len32(&good) + 1),
             (0x3C, u32::MAX),
         ] {
             assert!(!patched(at, v), "{v:#x} at {at:#x}");

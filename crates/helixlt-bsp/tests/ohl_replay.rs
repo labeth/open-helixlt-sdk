@@ -53,9 +53,13 @@ struct P<'a> {
 }
 
 impl P<'_> {
+    /// On by `n` characters.
+    fn skip(&mut self, n: usize) {
+        self.i = self.i.checked_add(n).unwrap();
+    }
     fn ws(&mut self) {
         while self.i < self.s.len() && self.s[self.i].is_ascii_whitespace() {
-            self.i += 1;
+            self.skip(1);
         }
     }
     fn eat(&mut self, c: u8) {
@@ -65,7 +69,7 @@ impl P<'_> {
             "JSON: expected {} at {}",
             c as char, self.i
         );
-        self.i += 1;
+        self.skip(1);
     }
     fn value(&mut self) -> J {
         self.ws();
@@ -83,7 +87,7 @@ impl P<'_> {
     fn close(&mut self, end: u8) -> bool {
         self.ws();
         let c = self.s[self.i];
-        self.i += 1;
+        self.skip(1);
         if c == end {
             return true;
         }
@@ -91,11 +95,11 @@ impl P<'_> {
         false
     }
     fn object(&mut self) -> J {
-        self.i += 1;
+        self.skip(1);
         let mut m = BTreeMap::new();
         self.ws();
         if self.s[self.i] == b'}' {
-            self.i += 1;
+            self.skip(1);
             return J::Obj(m);
         }
         loop {
@@ -111,11 +115,11 @@ impl P<'_> {
         }
     }
     fn array(&mut self) -> J {
-        self.i += 1;
+        self.skip(1);
         let mut v = Vec::new();
         self.ws();
         if self.s[self.i] == b']' {
-            self.i += 1;
+            self.skip(1);
             return J::Arr(v);
         }
         loop {
@@ -126,27 +130,27 @@ impl P<'_> {
         }
     }
     fn string(&mut self) -> J {
-        self.i += 1;
+        self.skip(1);
         let mut out = String::new();
         while self.s[self.i] != b'"' {
             if self.s[self.i] == b'\\' {
-                self.i += 1;
+                self.skip(1);
             }
             out.push(self.s[self.i] as char);
-            self.i += 1;
+            self.skip(1);
         }
-        self.i += 1;
+        self.skip(1);
         J::Str(out)
     }
     /// `true`, `false` or `null`: `len` characters.
     fn literal(&mut self, len: usize, v: J) -> J {
-        self.i += len;
+        self.skip(len);
         v
     }
     fn number(&mut self) -> J {
         let st = self.i;
         while self.i < self.s.len() && b"-+.eE0123456789".contains(&self.s[self.i]) {
-            self.i += 1;
+            self.skip(1);
         }
         J::Num(
             std::str::from_utf8(&self.s[st..self.i])

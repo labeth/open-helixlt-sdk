@@ -469,7 +469,7 @@ mod tests {
     fn host(words: [u32; 2], ours: bool) -> Vec<u8> {
         let mut h = images::synth::host_image(0x400);
         for (at, w) in VENDOR_WORDS.into_iter().zip(words) {
-            h[at..at + 4].copy_from_slice(&w.to_le_bytes());
+            h[at..][..4].copy_from_slice(&w.to_le_bytes());
         }
         if ours {
             h[0x100..][..images::HOST_SERVICE_TAG.len()].copy_from_slice(images::HOST_SERVICE_TAG);
