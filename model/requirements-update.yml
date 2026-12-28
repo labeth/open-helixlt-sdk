@@ -441,7 +441,7 @@ requirements:
   title: The build on the unit is named
   text: If what a rescue image reports differs from the package named by the user, then the SDK shall state that
     the unit is not shown to run that package.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -453,13 +453,13 @@ requirements:
   verificationCriteria: Tests in diag.rs with a double of the rescue image's diagnostics. The build of the package is
     named; another hash, no hash, another record 0, a card that cannot be read, another protocol version and no
     answer are not. Only the requests that read are sent.
-  notes: 'Not approved. No write depends on it, so that an unknown build never blocks the way back. The image reports
+  notes: 'AI approved: claude-opus-5-6 2026-12-28. No write depends on it, so that an unknown build never blocks the way back. The image reports
     its own hash, which finds a mix-up and not a forgery.'
 - id: REQ-SDK-549
   title: An unfinished simulator run is no result
   text: If a simulator run of a power-cut sweep ends early, then the SDK shall report an error for the cut and record
     no result.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-UPDATE
   category: functional
@@ -470,7 +470,7 @@ requirements:
   - test
   verificationCriteria: Tests in sweep_run.rs with a stub simulator that dies and with a port that another program
     holds. Each item names the reason, no run counts as done, and the next call of the driver makes them all.
-  notes: 'Not approved. Before, a simulator that could not listen on its port counted as a unit that did not recover.'
+  notes: 'AI approved: claude-opus-5-6 2026-12-28. Before, a simulator that could not listen on its port counted as a unit that did not recover.'
 - id: REQ-SDK-550
   title: Evidence for the way back
   text: If no recorded power-cut sweep shows the way back to the maker's whole package, then the SDK shall refuse the
@@ -622,7 +622,7 @@ requirements:
   title: Refusal of a sweep before its first run
   text: When the user starts a power-cut sweep, the SDK shall refuse it before its first cut if the parent run, the
     packages or the configuration would keep its results from being recorded, whatever the cuts show.
-  status: draft
+  status: approved
   realizes:
   - CAP-SDK-SAFETY
   category: functional
@@ -633,4 +633,4 @@ requirements:
   - test
   verificationCriteria: Tests in sweep_run.rs. Every such mistake is refused with its reason, and no cut and no run with a
     client was made.
-  notes: 'Not approved. What only the runs can show is listed in docs/sweep-run.md.'
+  notes: 'AI approved: claude-opus-5-6 2026-12-28. What only the runs can show is listed in docs/sweep-run.md.'

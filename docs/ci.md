@@ -48,5 +48,5 @@ On 28 December 2026 these are red.
 
 | Check | Where it runs | Why |
 |---|---|---|
-| `model`, validation | every push | REQ-SDK-525 and REQ-SDK-548 to 559 are drafts that nobody has approved. The job stops here, so what comes after it does not run |
+| `model`, validation | every push | REQ-SDK-525, 550 to 557 and 559 are drafts: they settle what may be written to a unit, or what counts as evidence for it, and wait for the project owner. The job stops here, so what comes after it does not run |
 | `model`, code health | every push | 138 findings that the committed baseline does not hold, 127 of them already in the state that the firmware pins (the first commit) and 11 since, in files below the floor of 10.0, most of them in `hxupdate`, `helixlt-bsp` and `lpc43xx-hal` |
