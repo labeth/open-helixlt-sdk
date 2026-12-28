@@ -1339,7 +1339,7 @@ pub fn config_value(log: &str, key: &str) -> Option<String> {
 
 /// FS6 and FS12 were held at power-on (`run-config: switches=`).
 // TRLC-LINKS: REQ-SDK-052
-fn held_recovery_keys(log: &str) -> bool {
+pub fn held_recovery_keys(log: &str) -> bool {
     let sw = config_value(log, "switches").unwrap_or_default();
     let held: Vec<&str> = sw.split(',').collect();
     held.contains(&"FS6") && held.contains(&"FS12")
@@ -2142,18 +2142,31 @@ impl<'a> Verifier<'a> {
             }
         } else {
             let p = self.check_parent(paths)?;
-            self.same_options(&p.paths[0], &p.sim_log)?;
-            self.client.clone_from(&p.facts.client);
-            self.parent = Some(p);
+            self.take(p)?;
         }
         self.parent.as_ref().ok_or_else(|| "parent".into())
     }
 
-    /// Check the parent run before a sweep builds on it: `paths` its simulator log, update log,
+    /// Take the parent run before a sweep builds on it, checked: `paths` its simulator log, update log,
     /// write log and input image.
     // TRLC-LINKS: REQ-SDK-052
-    pub fn check_parent_run(&self, paths: [&Path; 4]) -> Result<(), String> {
-        self.check_parent(paths.map(Path::to_path_buf)).map(drop)
+    pub fn take_parent_run(&mut self, paths: [&Path; 4]) -> Result<(), String> {
+        let p = self.check_parent(paths.map(Path::to_path_buf))?;
+        self.take(p)
+    }
+
+    /// The client that did the parent's update ([`UpdateFacts::client`]).
+    // TRLC-LINKS: REQ-SDK-052
+    pub fn client(&self) -> Option<&str> {
+        self.client.as_deref()
+    }
+
+    // TRLC-LINKS: REQ-SDK-052, REQ-SDK-555
+    fn take(&mut self, p: Parent) -> Result<(), String> {
+        self.same_options(&p.paths[0], &p.sim_log)?;
+        self.client.clone_from(&p.facts.client);
+        self.parent = Some(p);
+        Ok(())
     }
 
     /// The parent's update log: a whole update of this package, end included, by a client that

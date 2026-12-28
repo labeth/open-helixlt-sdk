@@ -16,7 +16,7 @@ module sm_sdk_bsp_partition {
   // TR-SDK-BSP-PART-OPEN (EVT-SDK-BSP-PART-OPEN): Not being written -> Data
   action tr_sdk_bsp_part_open = all {
     state == StateSdkBspPartIdle,
-    v_twinValid,
+    v_twinValid or not(v_headerValid),
     state' = StateSdkBspPartData,
     v_headerValid' = false,
     v_twinValid' = v_twinValid,

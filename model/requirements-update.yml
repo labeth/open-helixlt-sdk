@@ -604,3 +604,19 @@ requirements:
   verificationCriteria: Tests in device_tests.rs. Only the exact phrase unlocks; every other answer leaves the card as it was. A
     unit with one readable copy and one with the maker's firmware are never asked. By hand, real_sim.rs with the real image.
   notes: Not approved.
+- id: REQ-SDK-558
+  title: Refusal of a sweep before its first run
+  text: Before the first cut of a power-cut sweep, the SDK shall refuse it if the parent run, the packages or the
+    configuration would keep its results from being recorded, whatever the cuts show.
+  status: draft
+  realizes:
+  - CAP-SDK-SAFETY
+  category: functional
+  appliesTo:
+  - FU-SDK-HXUPDATE
+  - FLOW-SDK-UPD-QUALIFY
+  verificationMethods:
+  - test
+  verificationCriteria: Tests in sweep_run.rs. Every such mistake is refused with its reason, and no cut and no run with a
+    client was made.
+  notes: Not approved. What only the runs can show is listed in docs/sweep-run.md.

@@ -28,8 +28,10 @@ impl Partition {
     pub fn max_image_bytes(&self) -> u64 {
         let next = MAP.iter().map(|p| p.header_lba).chain([AUX_A_FIRST]);
         let next = next.filter(|&lba| lba > self.header_lba);
-        let room = next.min().map_or(self.capacity, |lba| lba - self.data_lba);
-        self.capacity.min(room) * SECTOR
+        let room = next
+            .min()
+            .map_or(self.capacity, |lba| lba.saturating_sub(self.data_lba));
+        self.capacity.min(room).saturating_mul(SECTOR)
     }
 
     /// The listed capacity in bytes, by which the unit judges a stored header (spec 09 §2.1).

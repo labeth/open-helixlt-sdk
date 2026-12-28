@@ -119,16 +119,16 @@ struct Block {
 /// The block whose header is at word `at`; its payload lies inside the stream.
 // TRLC-LINKS: REQ-SDK-200, REQ-SDK-528
 fn block_at(words: &[u32], at: usize) -> Result<Block, BootError> {
-    let Some(&[head, count, _]) = words.get(at..at + 3) else {
+    let header = words.get(at..).and_then(|w| w.split_first_chunk());
+    let Some((&[head, count, _], rest)) = header else {
         return Err(BootError::Truncated { at_word: at });
     };
     let tag = (head & 0xFF) as u8;
     let n = payload_words(tag, count).ok_or(BootError::InvalidTag { at_word: at, tag })?;
-    let payload = at + 3;
-    if n > (words.len() - payload) as u64 {
-        return Err(BootError::Truncated { at_word: payload });
-    }
-    let end = payload + n as usize;
+    let payload = at.saturating_add(3);
+    let n = usize::try_from(n).ok().filter(|&n| n <= rest.len());
+    let n = n.ok_or(BootError::Truncated { at_word: payload })?;
+    let end = payload.saturating_add(n);
     Ok(Block { tag, count, end })
 }
 

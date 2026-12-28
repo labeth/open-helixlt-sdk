@@ -651,7 +651,7 @@ the owner's decision; header word 0x18 not 0 and equal to the baseline's record 
 archive also a complete run whose line names record 0 as written (`records=0`), and a power-cut sweep
 of the install itself, written by the vendor firmware (`install-sweep`): `hxupdate attest-sweep
 rescue-install.hxf --install-by VENDOR --plan logcut --results …`, from a sweep configured with
-`with-host = true`; and the same cuts undone (`install-undo-sweep`, with `--undone`), where every recovery wrote VENDOR
+`with-host = true` and `maker = VENDOR`; and the same cuts undone (`install-undo-sweep`, with `--undone`), where every recovery wrote VENDOR
 back. The attestation checks that records 0 and 1 of the image the runs started from are
 VENDOR's, so the vendor firmware did the writing, and records that host image (`host=`). The gate
 compares it with the baseline's record 0. Only the log-cut plan is taken, because only its results

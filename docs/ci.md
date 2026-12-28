@@ -5,7 +5,7 @@
 
 | job | what |
 |---|---|
-| `rust` | `cargo fmt --check` on this workspace's own packages (not the siblings' path dependencies), `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` on Rust 1.94.0 (`RUST_VERSION`) |
+| `rust` | `cargo fmt --check` on this workspace's own packages (not the siblings' path dependencies), `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `scripts/lint.sh views` (what the default features leave out: the host drivers of helixlt-bsp, the M0 and LPC178x views) on Rust 1.94.0 (`RUST_VERSION`) |
 | `deny` | cargo-deny (`DENY_VERSION`): `cargo deny check` (advisories, licences, bans, sources) against `deny.toml` (this repository's licence allow-list), and the licences of `fuzz/` |
 | `formal` | calls `formal.yml` (Quint model checking, docs/formal-verification.md); uploads `formal/test-results/formal.json` as the artifact `formal-results` |
 | `model` | after `formal` (also when it failed): downloads `formal-results` into `model/test-results/` so the formal checks count as verification results; builds the engineering-model-go CLIs at a pinned commit and runs `model/generate.sh` (validation at the model's tier) and uploads the rendered documentation as the artifact `model-docs` with the sibling models in a workspace file (`EMG_COMMIT`; engdoc composes the sibling models and is the gate, engtrace and engview read a copy without the cross-model references, see model/generate.sh) |
@@ -40,3 +40,13 @@ Kani, fuzz, coverage and the formal checks) run on the weekly schedule and by ha
 `scripts/test_reachable.py` fails when no job calls one of the scripts, or runs the tests of one of
 the Rust workspaces; it names the scripts that a person runs, with the reason. The policy test
 `workflow_files_parse` fails if a workflow file is not valid YAML, because GitHub then runs nothing.
+
+## Known to fail
+
+On 28 December 2026 these are red.
+
+| Check | Where it runs | Why |
+|---|---|---|
+| `lint.sh ratchet` | every push | `helixlt-bsp`, `lpc43xx-hal`, `hxpkg` and `hxupdate` have more casts, indexing and unchecked arithmetic than the committed counts in `lint-ratchet.toml` |
+| `model`, validation | every push | REQ-SDK-525 and REQ-SDK-548 to 558 are drafts that nobody has approved. Some use terms that the catalogue does not know or have more than one "shall", and the catalogue's state CST-OWN-UPDATE-MODE is used by nothing yet. The job stops here, so what comes after it does not run |
+| `model`, code health | every push | 138 findings that the committed baseline does not hold, 127 of them already in the state that the firmware pins (the first commit) and 11 since, in files below the floor of 10.0, most of them in `hxupdate`, `helixlt-bsp` and `lpc43xx-hal` |

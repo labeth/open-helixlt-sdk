@@ -14,6 +14,8 @@ const PIECE: usize = 4;
 const MAX_CMD1: u32 = 10_000;
 /// Tries of one transfer before the bus is changed; in a read-back, of all its transfers together.
 const TRIES: usize = 3;
+/// Longest a finish waits for a card that does not answer, µs. The update tool waits 30 s for an answer.
+const _: () = assert!(TRIES as u32 * (limit::OP + limit::ABORT) <= 6_000_000);
 /// Time to read one host copy, µs: on the fast bus, and until the slow one is given up too. The
 /// slow one moves 1.5 MB/s, and an image is about 1.5 MB.
 const FAST_COPY_US: u32 = 2_000_000;
@@ -26,8 +28,9 @@ const _: () = assert!(QUESTION_US <= 20_000_000);
 pub struct BoardEmmc<H: SdHost = Sdmmc> {
     pub emmc: Emmc<H>,
     policy: WritePolicy,
-    /// The bus of the last bring-up.
+    /// The bus of the last bring-up, and whether a sector was read on it since.
     bus: Bus,
+    has_read: bool,
     /// Called before every transfer of the operations that read or write a whole partition.
     between: fn(),
     /// What is known about records 0 and 1; forgotten when the copy is written.
@@ -83,6 +86,7 @@ impl<H: SdHost> BoardEmmc<H> {
                 emmc,
                 policy: WritePolicy::ReadOnly,
                 bus,
+                has_read: false,
                 between: || (),
                 copies: [None; 2],
                 copy_us: [FAST_COPY_US, COPY_US],
@@ -96,7 +100,15 @@ impl<H: SdHost> BoardEmmc<H> {
     // TRLC-LINKS: REQ-SDK-215
     pub fn reinit(&mut self, bus: Bus) -> Result<CardInfo, Error> {
         self.bus = bus;
+        self.has_read = false;
         self.emmc.init_bus(MAX_CMD1, bus)
+    }
+
+    /// Whether the card is up on a bus that works. A bring-up moves no data over the fast bus, so that
+    /// one counts only after a sector was read on it.
+    // TRLC-LINKS: REQ-SDK-215, REQ-SDK-216
+    pub fn is_usable(&self) -> bool {
+        self.emmc.info.is_some() && (self.bus == Bus::Slow || self.has_read)
     }
 
     /// Set what runs between the transfers of a long operation, e.g. a watchdog feed. One
@@ -120,7 +132,9 @@ impl<H: SdHost> BoardEmmc<H> {
 
     // TRLC-LINKS: REQ-SDK-216
     pub fn read(&mut self, lba: u32, buf: &mut [u8]) -> Result<(), Error> {
-        self.emmc.read_blocks(lba, buf)
+        let r = self.emmc.read_blocks(lba, buf);
+        self.has_read |= r.is_ok();
+        r
     }
 
     /// Write, if the policy allows sectors `lba .. lba + buf.len()/512`.
@@ -307,8 +321,10 @@ impl<H: SdHost> BoardEmmc<H> {
         let s = r.unwrap_or_else(|_| {
             if self.emmc.info.is_none() {
                 (self.between)();
-                // if this fails too, every access is refused until a later bring-up
-                let _ = self.reinit(Bus::Fast);
+                // One more try, on the bus it was on: a card that was slow on purpose may not be able
+                // to move data on the fast one. If it fails, every access is refused until a later
+                // bring-up.
+                let _ = self.reinit(if is_slow { Bus::Slow } else { Bus::Fast });
             }
             CopyState::Unreadable
         });
@@ -510,6 +526,8 @@ mod tests {
         /// Unreadable on the fast bus, on both.
         bad_fast: BTreeSet<u32>,
         bad: BTreeSet<u32>,
+        /// Sectors that the next so many reads do not get.
+        left_out: BTreeMap<u32, u32>,
         /// Writes from now on: `Some(n)`: n succeed, the next one fails once.
         fail_write_in: Option<u32>,
         /// The failing write reaches the card all the same (error reported at the end).
@@ -562,6 +580,10 @@ mod tests {
                 self.reads.push(lba);
                 if self.bad.contains(&lba) || (self.width == 8 && self.bad_fast.contains(&lba)) {
                     return Err(Error::DataError);
+                }
+                if let Some(n) = self.left_out.get_mut(&lba).filter(|n| **n > 0) {
+                    *n -= 1;
+                    return Err(Error::Timeout);
                 }
                 b.copy_from_slice(self.mem.get(&lba).unwrap_or(&[0; SECTOR]));
             }
@@ -806,7 +828,25 @@ mod tests {
         }
     }
 
-    /// A card lost on the slow bus is brought up on the fast one.
+    /// A card that was on the slow bus and is lost does not end on the fast one, which may move no data.
+    // TRLC-LINKS: REQ-SDK-216
+    #[test]
+    fn a_slow_card_is_never_left_on_the_fast_bus() {
+        let mut e = board();
+        e.reinit(Bus::Slow).unwrap();
+        assert!(e.is_usable(), "no read is needed on the slow bus");
+        e.emmc.host.bad = [partition(0).unwrap().header].into();
+        e.emmc.host.fast_only = true;
+        e.copies = [None; 2];
+        assert_eq!(e.copy_state(0), CopyState::Unreadable);
+        assert_eq!((e.bus, e.is_usable()), (Bus::Slow, false));
+        e.emmc.host.fast_only = false;
+        e.reinit(Bus::Slow).unwrap();
+        assert_eq!(e.copy_state(1), CopyState::Valid);
+    }
+
+    /// A card lost on the slow bus after the fast one is brought up on the fast one again, and that
+    /// counts once a sector was read.
     // TRLC-LINKS: REQ-SDK-216
     #[test]
     fn a_card_lost_on_the_slow_bus_comes_back() {
@@ -815,7 +855,9 @@ mod tests {
         e.emmc.host.bad = [partition(0).unwrap().data].into();
         e.emmc.host.fast_only = true;
         assert_eq!(e.copy_state(0), CopyState::Unreadable);
+        assert!(!e.is_usable());
         assert_eq!((e.emmc.host.width, e.copy_state(1)), (8, CopyState::Valid));
+        assert!(e.is_usable());
     }
 
     // TRLC-LINKS: REQ-SDK-218
@@ -911,6 +953,42 @@ mod tests {
         }
         e.write_partition_data(&mut w, 0, &img).unwrap();
         e.finish_partition(&mut w, &header_for(&img)).unwrap();
+    }
+
+    /// The read-back of a finish asks again for what the card left out, twice in all, and its check takes
+    /// each block once. A card that stays silent ends it after three transfers.
+    // TRLC-LINKS: REQ-SDK-216, REQ-SDK-218
+    #[test]
+    fn a_finish_survives_a_block_that_was_left_out() {
+        let img = test_image(IMG);
+        let p = partition(1).unwrap();
+        let last = p.data + (IMG - 1) / SECTOR as u32;
+        // at the start, in the middle, at the end; twice; in two pieces
+        let good: [&[(u32, u32)]; 5] = [
+            &[(p.data, 1)],
+            &[(p.data + 2, 1)],
+            &[(last, 1)],
+            &[(p.data + 2, 2)],
+            &[(p.data, 1), (last, 1)],
+        ];
+        let silent = [(p.data, u32::MAX)];
+        for (left_out, is_good) in good
+            .map(|l| (l, true))
+            .into_iter()
+            .chain([(&silent[..], false)])
+        {
+            let mut e = board();
+            let mut w = e.open_partition(1).unwrap();
+            e.write_partition_data(&mut w, 0, &img).unwrap();
+            e.emmc.host.left_out = left_out.iter().copied().collect();
+            e.emmc.host.reads.clear();
+            let r = e.finish_partition(&mut w, &header_for(&img));
+            assert_eq!(r.is_ok(), is_good, "{left_out:?}: {r:?}");
+            assert_eq!(e.copy_state(1) == CopyState::Valid, is_good);
+            if !is_good {
+                assert_eq!(e.emmc.host.reads[..TRIES], [p.data; TRIES]);
+            }
+        }
     }
 
     // TRLC-LINKS: REQ-SDK-214

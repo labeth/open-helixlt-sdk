@@ -367,7 +367,7 @@ fn a_part_of_a_sweep_with_the_real_simulator() {
         sim.display()
     );
     put("sweep.conf", conf.as_bytes());
-    put("keys", b"0s hold FS6 FS12\n");
+    put("keys", b"0s fs 6 press\n0s fs 12 press\n");
     let o = Command::new(hxupdate)
         .args(["sweep-run", "--config"])
         .arg(d.join("sweep.conf"))

@@ -130,11 +130,16 @@ pub struct Config {
     pub allow_changed: Option<PathBuf>,
     /// Words added to every simulator run, e.g. the loader's choices.
     pub run_args: Vec<String>,
+    /// The simulator's repository: the parent's commit is checked against it before the first run, as
+    /// `attest-sweep --sim-repo` does at the end.
+    pub sim_repo: Option<PathBuf>,
+    /// The sweep is a trial of the driver: a package that `attest-sweep` refuses as no way home is taken.
+    pub trial: bool,
     /// The package with the rescue image that did the parent's update, in record 0 of the card. As
     /// long as a cut card holds it there, it does the recovery ([`Service::Rescue`]).
     pub rescue: Option<PathBuf>,
-    /// The maker's whole package on the card before an image of ours was written: what `undo` writes
-    /// back, and whose record 1 a unit has to refuse after a self-update.
+    /// The maker's whole package on the card before an image of ours was written: its firmware did an
+    /// install, it is what `undo` writes back, and whose record 1 a unit has to refuse after a self-update.
     pub maker: Option<PathBuf>,
     /// The recoveries of an install write [`Config::maker`] back instead of completing it.
     pub undo: bool,
@@ -161,7 +166,8 @@ enum Job {
     /// The maker's firmware, or the rescue image, writes it.
     Plain,
     /// The maker's firmware installs an image of ours; each recovery completes that.
-    Install,
+    /// The package: the maker's whole one, whose host copies the card held.
+    Install(Package),
     /// The same, and each recovery writes this package back.
     Undo(Package),
     /// The maker's firmware writes it, started by the rescue image.
@@ -283,7 +289,7 @@ impl Value<'_> {
 type Setter = fn(&mut Config, &Value<'_>) -> Result<(), String>;
 
 /// The keys of a configuration file.
-const KEYS: [(&str, Setter); 36] = [
+const KEYS: [(&str, Setter); 38] = [
     ("kind", |c, v| {
         let kinds = [("logcut", Kind::Logcut), ("reference", Kind::Reference)];
         set(&mut c.kind, v.one_of(&kinds, "logcut or reference")?)
@@ -333,6 +339,8 @@ const KEYS: [(&str, Setter); 36] = [
     ("allow-changed", |c, v| {
         set(&mut c.allow_changed, Some(v.path()))
     }),
+    ("trial", |c, v| set(&mut c.trial, v.boolean()?)),
+    ("sim-repo", |c, v| set(&mut c.sim_repo, Some(v.path()))),
     ("run-args", |c, v| set(&mut c.run_args, v.words())),
     ("rescue", |c, v| set(&mut c.rescue, Some(v.path()))),
     ("maker", |c, v| set(&mut c.maker, Some(v.path()))),
@@ -391,6 +399,8 @@ impl Config {
             images: ImageMode::Auto,
             allow_changed: None,
             run_args: Vec::new(),
+            sim_repo: None,
+            trial: false,
             rescue: None,
             maker: None,
             undo: false,
@@ -936,7 +946,7 @@ fn verifier<'p>(
         v.served_by(host);
     }
     match job {
-        Job::Plain | Job::Install => {}
+        Job::Plain | Job::Install(_) => {}
         Job::Undo(maker) => v.undone_with(maker),
         Job::ByMaker => v.written_by_maker(),
         Job::SelfUpdate(_) => v.updates_itself(),
@@ -993,7 +1003,14 @@ fn job_of(c: &Config, pkg: &Package) -> Result<Job, String> {
                 .into(),
         ),
         (false, true, Some(m)) if c.undo => Job::Undo(m),
-        (false, true, _) => Job::Install,
+        (false, true, Some(m)) => Job::Install(m),
+        (false, true, None) => {
+            return Err(
+                "the package installs an image of ours: that needs maker = (the maker's whole package, whose \
+                 firmware did the writing), as attest-sweep --install-by does"
+                    .into(),
+            )
+        }
         _ if c.by_maker => Job::ByMaker,
         _ => Job::Plain,
     };
@@ -1054,6 +1071,7 @@ pub fn run(c: &Config) -> Result<Summary, String> {
         return reference::run(c);
     }
     c.check()?;
+    before::unit_options_only(&c.run_args)?;
     let range = read_text(Path::new("/proc/sys/net/ipv4/ip_local_port_range"));
     check_ports((c.port_base, c.jobs), &range)?;
     mkdir(&c.out)?;
@@ -1073,14 +1091,7 @@ pub fn run(c: &Config) -> Result<Summary, String> {
     let installed = install_of_ours(&pkg).then(|| pkg.clone());
     let ours: Vec<Package> = rescue.iter().cloned().chain(installed).collect();
     let job = job_of(c, &pkg)?;
-    // a parent run the gate would refuse makes every later step worthless
-    verifier(&pkg, c.with_host, (&ours, &job)).check_parent_run([
-        &c.parent_log,
-        &c.parent_update_log,
-        &c.write_log,
-        &c.base_image,
-    ])?;
-    parent_options(&c.run_args, &gate::sim_options(&read_text(&c.parent_log)))?;
+    before::packages((&job, &pkg), rescue.as_ref(), (&known, c.trial))?;
     same_settings(&out, &c.run_args)?;
     let written = logcut::update_facts(&read_text(&c.parent_update_log)).complete;
     let any_record = any_record(c.any_record, &sizes)?;
@@ -1117,61 +1128,6 @@ pub fn run(c: &Config) -> Result<Summary, String> {
         ..s
     };
     s.sweep()
-}
-
-/// Options of `run` that the simulator names in its `run-config:` line because they model the unit.
-const UNIT_OPTIONS: [&str; 11] = [
-    "chip-restarts",
-    "reset-loses",
-    "reset-rules",
-    "host-word",
-    "loader",
-    "ram-at-power-on",
-    "boot-overwrites",
-    "unclocked",
-    "lockup",
-    "sdram-size",
-    "emmc-addressing",
-];
-
-/// The parent's options for the unit (`parent`, [`gate::sim_options`]) are those that `run-args` give every run
-/// of the sweep: another loader or another card would make its cuts those of another unit.
-// TRLC-LINKS: REQ-SDK-052, REQ-SDK-555
-fn parent_options(run_args: &[String], parent: &str) -> Result<(), String> {
-    let mut given: BTreeMap<String, String> = BTreeMap::new();
-    let mut words = run_args.iter();
-    let named = |k: &str| {
-        let word = |w: &str| w.split('=').next() == Some(k);
-        UNIT_OPTIONS.contains(&k) || parent.split('|').any(word)
-    };
-    while let Some(w) = words.next() {
-        let Some(o) = w.strip_prefix("--") else {
-            continue;
-        };
-        let (k, v) = match o.split_once('=') {
-            Some((k, v)) => (k, v.to_string()),
-            None if named(o) => (o, words.next().cloned().unwrap_or_default()),
-            None => continue,
-        };
-        if named(k) {
-            // an option given more than once is a list
-            let all = given.entry(k.to_string()).or_default();
-            if !all.is_empty() {
-                all.push(';');
-            }
-            all.push_str(&v);
-        }
-    }
-    let mut want: Vec<String> = given.iter().map(|(k, v)| format!("{k}={v}")).collect();
-    want.sort_unstable();
-    let want = want.join("|");
-    if want == parent {
-        return Ok(());
-    }
-    Err(format!(
-        "the parent run had other options for the unit than run-args give the sweep's runs: [{parent}], there \
-         [{want}]. Run the parent again with the same"
-    ))
 }
 
 /// Steps are taken from the `done` files of `out` only if they were made with the same `run-args` (file
@@ -2428,6 +2384,7 @@ impl Sweep<'_> {
     // TRLC-LINKS: REQ-SDK-052
     fn sweep(&self) -> Result<Summary, String> {
         let plan = self.plan()?;
+        self.before_first_run(&plan)?;
         let keep = |d: &&String| {
             self.c.only.is_empty() || self.c.only.iter().any(|p| d.starts_with(p.as_str()))
         };
@@ -2444,6 +2401,14 @@ impl Sweep<'_> {
             cuts.len(),
             self.images
         ));
+        let c = self.c;
+        let part = !c.only.is_empty() || !c.stages;
+        if c.trial || part || c.tears.is_some() || c.density != logcut::Density::Sample {
+            self.log(
+                "a trial: with trial =, only =, stages =, tears = or density = the results are not recorded as a sweep. \
+                 The finished steps count in a run without them",
+            );
+        }
         self.known_starts();
         let made = self.make_cuts(&cuts);
         let tasks = self.group(&made);
@@ -2842,7 +2807,10 @@ impl Sweep<'_> {
             .filter(|c| !c.recovered || c.untouched != Some(0))
             .map(|c| c.desc.clone())
             .collect();
-        let check = self.check(&mut v, &cuts);
+        let runs = self.out.join("check-runs.txt");
+        let check = v
+            .plan()
+            .and_then(|plan| self.check(&mut v, (&plan, &cuts), &runs));
         self.log_cards(&v);
         self.log(&format!(
             "results: {} lines -> {}; {} not recovered; {} items without a line -> {}",
@@ -2947,26 +2915,24 @@ impl Sweep<'_> {
     /// commit not checked against a repository): with the rescue image `--service-under-test`, for its
     /// install `--install-by`, else neither.
     // TRLC-LINKS: REQ-SDK-052
-    fn check(&self, v: &mut Verifier, cuts: &[gate::SweepCut]) -> Result<String, String> {
-        let plan = v.plan()?;
-        let runs = self.out.join("check-runs.txt");
-        let _ = fs::remove_file(&runs);
+    fn check(
+        &self,
+        v: &mut Verifier,
+        (plan, cuts): (&[String], &[gate::SweepCut]),
+        runs: &Path,
+    ) -> Result<String, String> {
+        let _ = fs::remove_file(runs);
         let sha = self.pkg.sha256_hex();
         let service = self.rescue.as_ref().and_then(record0);
-        // `--install-by` compares the card with its package; here only what the parent's log names
-        let parent = read_text(&self.c.parent_log);
-        let installs = matches!(self.job, Job::Install | Job::Undo(_));
-        let maker = self.c.maker.as_deref().filter(|_| installs);
-        let maker = maker.map(|p| package_of("maker", p)).transpose()?;
-        let maker = maker.as_ref().and_then(record0);
-        let writer = maker
-            .as_ref()
-            .map(|i| i.sha256.as_str())
-            .or_else(|| gate::sim_host_image(&parent))
-            .filter(|_| installs);
+        // who wrote an install; the card holds its host copies ([`job_of`])
+        let maker = match &self.job {
+            Job::Install(m) | Job::Undo(m) => record0(m),
+            _ => None,
+        };
+        let installs = maker.is_some();
         let written = v.written_by();
         let (key, target) = match (&self.job, &service) {
-            (Job::Install, _) => (&sha, gate::RUN_INSTALL_SWEEP),
+            (Job::Install(_), _) => (&sha, gate::RUN_INSTALL_SWEEP),
             (Job::Undo(_), _) => (&sha, gate::RUN_INSTALL_UNDO_SWEEP),
             (Job::ByMaker, _) => (&sha, gate::RUN_MAKER_WAY_BACK_SWEEP),
             (Job::SelfUpdate(_), _) => (&sha, gate::RUN_SELF_UPDATE_SWEEP),
@@ -2975,14 +2941,16 @@ impl Sweep<'_> {
         };
         let (host, records) = match &self.job {
             Job::Plain => (None, None),
-            Job::Install | Job::Undo(_) => (writer, Some(&[0][..])),
+            Job::Install(_) | Job::Undo(_) => {
+                (maker.as_ref().map(|i| i.sha256.as_str()), Some(&[0][..]))
+            }
             Job::ByMaker | Job::SelfUpdate(_) => written.unzip(),
         };
         let what = gate::SweepAttestation {
             key,
             target,
             kind: logcut::PLAN_LOGCUT,
-            plan: &plan,
+            plan,
             cuts,
             no_dsp_evidence: Some("unchecked"),
             allowed: v.allowed_sha(),
@@ -2996,15 +2964,17 @@ impl Sweep<'_> {
                 .as_ref()
                 .and_then(|p| hxpkg::images::rescue_programs(&p.archive.record(0)?.image)),
         };
+        let repo = self.c.sim_repo.as_deref().map(gate::git_verifier);
+        let verify = |commit: &str| repo.as_ref().map_or(Ok(()), |v| v(commit));
         let back = written.filter(|_| target == gate::RUN_SERVICE_SWEEP);
         let back = what.way_back(&sha, back);
         let ev = gate::Evidence {
-            path: &runs,
+            path: runs,
             known: &self.known,
         };
         let lines = std::iter::once(what)
             .chain(back)
-            .map(|w| Ok(gate::record_firmware_sweep(&ev, &w, &|_| Ok(()))?.line()))
+            .map(|w| Ok(gate::record_firmware_sweep(&ev, &w, &verify)?.line()))
             .collect::<Result<Vec<_>, String>>()?;
         Ok(lines.join("\n"))
     }
@@ -3119,6 +3089,7 @@ fn abs(p: &Path) -> PathBuf {
     fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
 }
 
+mod before;
 mod pump;
 pub mod reference;
 

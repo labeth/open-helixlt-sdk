@@ -66,6 +66,10 @@ const KNOWN_SITES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/known
 const TIMING: &str =
     "timing: 9 synchronous calls, 0 late (max 0.0 ns); 1 signals, 0 late (max 0.0 ns)";
 
+/// Verdict rules with the milestones that the driver asks for.
+const RULES: &[u8] = b"milestone normal-boot pc 1\nmilestone service-reply usb-data-in\n\
+    milestone rescue-service pc 2\nmilestone maker-image pc 3\n";
+
 /// Bus-test area entry of a write log.
 const BUS_TEST: u64 = 1 << 63 | 4 << 56;
 /// A sector outside every partition, written by the end store.
@@ -196,7 +200,8 @@ mod stub {
         if rest.iter().any(|x| x == "--help") {
             return help(&ctl);
         }
-        let broken = flag(&ctl, if a[1] == "run" { "broken-sim" } else { "-" });
+        // not in the driver's trial run, which would find it
+        let broken = a[1] == "run" && arg(rest, "--time").is_none() && flag(&ctl, "broken-sim");
         assert!(!broken, "the stub simulator is broken");
         match a[1].as_str() {
             "run" => Run::new(&ctl, rest).run(),
@@ -446,6 +451,17 @@ mod stub {
                     println!("{}", if names { &named } else { LOADER_CHOOSES });
                     print!("{}", start_line((0.001812, 1), host));
                 }
+            }
+            // the driver's trial run ends before anything happens
+            if arg(a, "--time").is_some() {
+                if arg(a, "--verdict").is_some() && arg(a, "--usbip").is_none() {
+                    println!(
+                        "helixlt-sim: USB rules need a USB host (--usbip or usb script lines)"
+                    );
+                    std::process::exit(2);
+                }
+                println!("{TIMING}\nstopped at 0.100000 s simulated\nverdict: undecided");
+                std::process::exit(11);
             }
             let rescue = running.is_some();
             let handed = running.is_some_and(|r| Self::hand_over((ctl, a), &img, &r.image));
@@ -950,18 +966,29 @@ fn install_world(name: &str, held_ours: bool) -> World {
     let w = world_with(
         name,
         false,
-        (of(&ours, &[0]), of(held, &[0, 1]), "with-host = true\n"),
+        (
+            of(&ours, &[0]),
+            of(held, &[0, 1]),
+            "with-host = true\nmaker = vendor.hxf\nrun-args = --loader check=crc,fallback=on\n",
+        ),
     );
     fs::write(w.dir.join("vendor.hxf"), vendor.to_bytes(None).unwrap()).unwrap();
     let log = fs::read_to_string(w.dir.join("parent.log")).unwrap();
-    let maker = sha(&held.archive.records[0].image);
-    let log = format!("host-image: record 0 sha256={maker}\n{log}");
+    let maker = &held.archive.records[0].image;
+    let log = format!(
+        "{LOADER_CHOOSES}\n{}{log}",
+        start_line((0.001812, 1), maker)
+    );
     fs::write(w.dir.join("parent.log"), log).unwrap();
+    parent_had(&w, INSTALL_OPTIONS);
     // once the image is whole in record 0 it is what starts
     let ctl = format!("rescue {}\nstop\n", w.dir.join("pkg.hxf").display());
     fs::write(&w.ctl, ctl).unwrap();
     w
 }
+
+/// The options for the unit of an [`install_world`].
+const INSTALL_OPTIONS: &str = "loader=check=crc,fallback=on";
 
 /// The parent run of `w` had the options of `run` that `text` names, as the simulator writes them.
 fn parent_had(w: &World, options: &str) {
@@ -989,7 +1016,7 @@ fn maker_way_back_world(name: &str, twin_first: bool) -> World {
     let vendor = vendor_package();
     let ours = hxupdate::testpkg::with_rescue_stand_in(&vendor);
     let of = [0, 1, 2, 4];
-    let more = "with-host = true\nrescue = rescue.hxf\nby-maker = true\n\
+    let more = "trial = true\nwith-host = true\nrescue = rescue.hxf\nby-maker = true\n\
                 run-args = --loader check=crc,fallback=on --chip-restarts 1\n";
     let w = world_with(name, false, (part(&vendor, &of), part(&ours, &of), more));
     let rescue = part(&ours, &[0]);
@@ -1046,7 +1073,8 @@ fn way_back_world(name: &str) -> World {
         let recs = p.archive.records.iter().filter(|r| idx.contains(&r.index));
         Package::new(Archive::new(recs.cloned().collect()))
     };
-    let more = "with-host = true\nrescue = rescue.hxf\nrun-args = --loader fallback=crc\n";
+    let more = "trial = true\nwith-host = true\nrescue = rescue.hxf\n\
+                run-args = --loader fallback=crc\n";
     let w = world_with(
         name,
         false,
@@ -1092,8 +1120,9 @@ fn world_with(name: &str, settled: bool, (pkg, held, more): (Package, Package, &
     let put = |p: &Path, b: &[u8]| fs::write(p, b).unwrap();
     put(&dir.join("pkg.hxf"), &pkg.to_bytes(None).unwrap());
     put_image(dir.join("base.img"), &base);
-    put(&dir.join("rules"), b"stub verdict rules\n");
+    put(&dir.join("rules"), RULES);
     put(&dir.join("keys"), b"hold FS6 FS12 at power-on\n");
+    put(&dir.join("empty"), b"");
     put(&ctl, b"");
     put(&config, text.as_bytes());
     World {
@@ -1128,6 +1157,15 @@ impl World {
             String::from_utf8_lossy(&o.stderr)
         );
         (o.status.success(), text)
+    }
+
+    /// The sweep is refused for `why` before its first cut and its first run with a client.
+    fn refused_at_start(&self, why: &str) {
+        let n = self.calls().len();
+        let (ok, out) = self.sweep();
+        assert!(!ok && out.contains(why), "{why}: {out}");
+        let calls = self.calls()[n..].to_vec();
+        assert!(calls.iter().all(|c| before(c)), "{why}: {calls:?}");
     }
 
     /// Run `hxupdate attest-sweep --plan logcut` on the results; its success and output.
@@ -1237,6 +1275,11 @@ impl World {
     }
 }
 
+/// A call that asks the stub what it can do, or the driver's trial run.
+fn before(call: &str) -> bool {
+    call.ends_with("--help") || call.contains(" --time ")
+}
+
 impl Drop for World {
     fn drop(&mut self) {
         if std::thread::panicking() {
@@ -1296,6 +1339,76 @@ fn a_sweep_passes_attest_sweep() {
     assert!(stage9.contains("recovery-pkg=") && stage9.contains("/sub/rec2.hxf"));
 }
 
+/// What the record at the end would refuse whatever the cuts show, is refused before the first of them.
+// TRLC-LINKS: REQ-SDK-555, REQ-SDK-558
+fn what_the_record_refuses_shows_at_the_start() {
+    let w = install_world("start", false);
+    let config = fs::read_to_string(&w.config).unwrap();
+    let with = |from: &str, to: &str, why: &str| {
+        assert!(config.contains(from), "{from}");
+        fs::write(&w.config, config.replace(from, to)).unwrap();
+        w.refused_at_start(why);
+        fs::write(&w.config, &config).unwrap();
+    };
+    // Neon's case: a loader model, and nobody named whose firmware wrote
+    with("maker = vendor.hxf\n", "", "that needs maker =");
+    let args = "--loader check=crc,fallback=on";
+    with(args, "--time 5", "--time is not an option for the unit");
+    with(args, "--loader", "--loader has no value");
+    with("0x1234", "0x1234 --sim-fast", "--sim-fast are no evidence");
+    // the client of the parent's update was the stub, not this program
+    with("\nclient = ", "\n# ", "made by another client build");
+    let real = format!("0x\nclient = {}", env!("CARGO_BIN_EXE_hxupdate"));
+    with("0x1234", &real, "the client refuses client-args for update");
+    with("keys = keys", "keys = empty", "does not hold FS6 and FS12");
+    with(
+        "rules = rules",
+        "rules = empty",
+        "no milestone normal-boot, service-reply, rescue-service",
+    );
+    with(
+        "maker = ",
+        "sim-repo = .\nmaker = ",
+        "does not descend from the minimum",
+    );
+    // what the parent's log shows
+    let parent = w.dir.join("parent.log");
+    let log = fs::read_to_string(&parent).unwrap();
+    let maker = &vendor_package().archive.records[0].image;
+    for (from, to, why) in [
+        (
+            start_line((0.0, 1), maker)[23..].to_string(),
+            start_line((0.0, 1), b"other")[23..].to_string(),
+            "did not take the named image",
+        ),
+        (
+            " writes=0 ".into(),
+            " writes=2 ".into(),
+            "wrote the unmodelled boot ROM",
+        ),
+        (
+            "fallback=on".into(),
+            "fallback=off".into(),
+            "had other options",
+        ),
+        (
+            MIN_SIM_COMMIT.into(),
+            "c".repeat(40),
+            "the write log names simulator commit",
+        ),
+    ] {
+        assert!(log.contains(&from), "{from}");
+        fs::write(&parent, log.replace(&from, &to)).unwrap();
+        w.refused_at_start(why);
+    }
+    fs::write(&parent, &log).unwrap();
+    // the way back of a package that is not a whole one of the maker's
+    let w = way_back_world("start-way");
+    let config = fs::read_to_string(&w.config).unwrap();
+    fs::write(&w.config, config.replace("trial = true\n", "")).unwrap();
+    w.refused_at_start("not a valid one with all 16 records");
+}
+
 /// The install of the rescue image, written by the vendor firmware: recorded under the package's
 /// own key with the writer's image, and only if both host copies of the card were the vendor's.
 // TRLC-LINKS: REQ-SDK-052, REQ-SDK-551
@@ -1309,9 +1422,8 @@ fn an_install_sweep_names_its_writer() {
     let r = hxupdate::gate::SimRun::parse(runs.trim_end()).unwrap();
     let vendor = Package::parse(&fs::read(w.dir.join("vendor.hxf")).unwrap()).unwrap();
     let host = sha(&vendor.archive.record(0).unwrap().image);
-    assert_eq!(r.options, None);
+    assert_eq!(r.options.as_deref(), Some(INSTALL_OPTIONS));
     assert_eq!(r.target, hxupdate::gate::RUN_INSTALL_SWEEP);
-    let host_again = host.clone();
     assert_eq!((r.key, r.host), (w.pkg.sha256_hex(), Some(host)));
     assert_eq!((r.records, r.ok, r.bricks), (Some(vec![0]), true, 0));
     assert!(r.cuts > 10 && r.plan.unwrap().starts_with("logcut:"));
@@ -1342,10 +1454,11 @@ fn an_install_sweep_names_its_writer() {
     // a parent that ran another host image than the package named: no evidence of the maker's writes
     let parent = w.dir.join("parent.log");
     let log = fs::read_to_string(&parent).unwrap();
-    let other = "ab".repeat(32);
-    fs::write(&parent, log.replace(&host_again, &other)).unwrap();
+    let start = |image: &[u8]| start_line((0.001812, 1), image);
+    let maker = start(&vendor.archive.record(0).unwrap().image);
+    fs::write(&parent, log.replace(&maker, &start(b"other"))).unwrap();
     let (ok, out) = w.attest_with(&["--install-by", "D/vendor.hxf"]);
-    assert!(!ok && out.contains("not the named one"), "{out}");
+    assert!(!ok && out.contains("did not take the named image"), "{out}");
     fs::write(&parent, log).unwrap();
     // the recovery of an unreadable sector, and no other run, has a card that cannot read it
     let calls = w.calls();
@@ -1365,7 +1478,7 @@ fn an_install_sweep_names_its_writer() {
     let last = w.line("logcut:0:hdr-final:unreadable");
     let log = fs::read_to_string(word(&last, "sim-log=")).unwrap();
     assert!(
-        log.contains(" emmc-read-error=0x0+1:heal:timeout\n"),
+        log.contains(" emmc-read-error=0x0+1:heal:timeout "),
         "{log}"
     );
     // the gate's own reading: without the image named, the cuts after that are bricks
@@ -1410,13 +1523,9 @@ fn an_install_sweep_names_its_writer() {
     w.set("tears = rescue");
     let (ok, out) = w.sweep();
     assert!(!ok && out.contains("no `run --emmc-read-error`"), "{out}");
-    // a sweep whose runs started with an image of ours in record 0: not the vendor's writing
+    // a card with an image of ours in record 0: not the vendor's writing, which shows before the first run
     let w = install_world("install-ours", true);
-    let (ok, out) = w.sweep();
-    assert!(ok, "{out}");
-    let (ok, att) = w.attest_with(&["--install-by", "D/vendor.hxf"]);
-    assert!(!ok && att.contains("records [0] of"), "{att}");
-    assert!(!w.dir.join("runs.txt").exists(), "nothing recorded");
+    w.refused_at_start("maker = records [0] are not those of");
 }
 
 /// The way back from the rescue image: while its image is in record 0 it does the recovery itself,
@@ -1527,17 +1636,12 @@ fn an_interrupted_install_can_be_undone() {
     )
     .unwrap();
     w.set("undo = true");
-    let (ok, out) = w.sweep();
-    assert!(!ok && out.contains("undo = true needs maker ="), "{out}");
     let c = fs::read_to_string(&w.config).unwrap();
+    fs::write(&w.config, c.replace("maker = vendor.hxf\n", "")).unwrap();
+    w.refused_at_start("undo = true needs maker =");
     w.set("maker = pkg.hxf");
-    let (ok, out) = w.sweep();
-    assert!(
-        !ok && out.contains("not a whole package of the maker"),
-        "{out}"
-    );
+    w.refused_at_start("not a whole package of the maker");
     fs::write(&w.config, c).unwrap();
-    w.set("maker = vendor.hxf");
     let items = [
         "logcut:0:data-mid:garbage",
         "logcut:0:hdr-final:new",
@@ -1906,23 +2010,15 @@ fn a_second_run_resumes() {
     let n = w.calls().len();
     let config = fs::read_to_string(&w.config).unwrap();
     w.set("run-args = --loader check=crc,fallback=on");
-    let (ok, out) = w.sweep();
-    assert!(
-        !ok && out.contains("the parent run had other options"),
-        "{out}"
-    );
-    let parent = fs::read_to_string(w.dir.join("parent.log")).unwrap();
-    parent_had(&w, "loader=check=crc,fallback=on");
-    let (ok, out) = w.sweep();
-    assert!(!ok && out.contains("an out of its own"), "{out}");
-    fs::write(w.dir.join("parent.log"), parent).unwrap();
+    w.refused_at_start("an out of its own");
+    w.set("out = other");
+    w.refused_at_start("the parent run had other options");
     fs::write(&w.config, config).unwrap();
-    assert_eq!(w.calls().len(), n);
     let (ok, out) = w.sweep();
     assert!(ok, "{out}");
     assert_eq!(w.results(), first);
     let again: Vec<String> = w.calls()[n..].to_vec();
-    assert!(again.iter().all(|c| c.ends_with("--help")), "{again:?}");
+    assert!(again.iter().all(|c| before(c)), "{again:?}");
     // forget one recovery of a log-cut image
     let sha = w.cut_sha("logcut:4:data-mid:erased");
     let dir = w.out.join("rec").join(format!("{}-r4", &sha[..16]));
@@ -1933,7 +2029,7 @@ fn a_second_run_resumes() {
     assert_eq!(w.results(), first);
     let again: Vec<String> = w.calls()[n..]
         .iter()
-        .filter(|c| !c.ends_with("--help"))
+        .filter(|c| !before(c))
         .cloned()
         .collect();
     assert_eq!(again.len(), 3, "{again:?}");
@@ -2069,7 +2165,7 @@ fn boots_must_serve_a_client() {
     let boots: Vec<String> = w
         .calls()
         .into_iter()
-        .filter(|c| c.starts_with("run ") && c.contains("--verdict-hold"))
+        .filter(|c| c.starts_with("run ") && c.contains("--verdict-hold") && !c.contains("--time "))
         .collect();
     assert_eq!(boots.len(), 2 * w.files("boot"), "{boots:?}");
     assert_eq!(
@@ -2171,7 +2267,7 @@ fn word<'a>(l: &'a str, key: &str) -> &'a str {
 }
 
 /// This binary's tests.
-const TESTS: [(&str, fn()); 20] = [
+const TESTS: [(&str, fn()); 21] = [
     (
         "a_simulator_that_dies_is_no_result",
         a_simulator_that_dies_is_no_result,
@@ -2179,6 +2275,10 @@ const TESTS: [(&str, fn()); 20] = [
     (
         "a_port_of_another_program_is_no_result",
         a_port_of_another_program_is_no_result,
+    ),
+    (
+        "what_the_record_refuses_shows_at_the_start",
+        what_the_record_refuses_shows_at_the_start,
     ),
     (
         "an_install_sweep_names_its_writer",
@@ -2352,7 +2452,7 @@ fn recoveries_end_without_cmd_10() {
     let updates: Vec<String> = w
         .calls()
         .into_iter()
-        .filter(|c| c.starts_with("update "))
+        .filter(|c| c.starts_with("update ") && !c.contains("--help"))
         .collect();
     assert!(updates
         .iter()
@@ -2361,7 +2461,5 @@ fn recoveries_end_without_cmd_10() {
     let p = w.dir.join("parent.log");
     let t = fs::read_to_string(&p).unwrap();
     fs::write(&p, t.replace(RESET, "stopping on signal at 1.0 s")).unwrap();
-    let (ok, out) = w.sweep();
-    assert!(!ok && out.contains("stopped by a signal"), "{out}");
-    assert_eq!(w.calls().len(), 0, "{:?}", w.calls());
+    w.refused_at_start("stopped by a signal");
 }

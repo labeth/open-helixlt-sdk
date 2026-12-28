@@ -3,39 +3,75 @@ module sm_sdk_bsp_panel {
   type State = StateSdkBspPanelReset | StateSdkBspPanelWaitReady | StateSdkBspPanelRunning
   var state: State
   var v_panelInReset: bool
+  var v_starting: bool
   var v_holdoffDone: bool
   var v_partial: bool
   var lastTransition: str
   action init = all {
     state' = StateSdkBspPanelReset,
     v_panelInReset' = true,
+    v_starting' = false,
     v_holdoffDone' = false,
     v_partial' = false,
     lastTransition' = "init",
   }
-  // TR-SDK-BSP-PANEL-START (EVT-SDK-BSP-PANEL-START): Reset -> Waiting for READY
+  // TR-SDK-BSP-PANEL-START (EVT-SDK-BSP-PANEL-START): Reset -> Reset
   action tr_sdk_bsp_panel_start = all {
     state == StateSdkBspPanelReset,
-    state' = StateSdkBspPanelWaitReady,
-    v_panelInReset' = false,
-    v_holdoffDone' = false,
-    v_partial' = false,
+    state' = StateSdkBspPanelReset,
+    v_panelInReset' = v_panelInReset,
+    v_starting' = true,
+    v_holdoffDone' = v_holdoffDone,
+    v_partial' = v_partial,
     lastTransition' = "TR-SDK-BSP-PANEL-START",
   }
-  // TR-SDK-BSP-PANEL-RESTART-WAITING (EVT-SDK-BSP-PANEL-START): Waiting for READY -> Waiting for READY
+  // TR-SDK-BSP-PANEL-RELEASE (EVT-SDK-BSP-PANEL-RELEASE): Reset -> Waiting for READY
+  action tr_sdk_bsp_panel_release = all {
+    state == StateSdkBspPanelReset,
+    v_starting,
+    state' = StateSdkBspPanelWaitReady,
+    v_panelInReset' = false,
+    v_starting' = false,
+    v_holdoffDone' = false,
+    v_partial' = false,
+    lastTransition' = "TR-SDK-BSP-PANEL-RELEASE",
+  }
+  // TR-SDK-BSP-PANEL-LOST-WAITING (EVT-SDK-BSP-PANEL-LOST): Waiting for READY -> Reset
+  action tr_sdk_bsp_panel_lost_waiting = all {
+    state == StateSdkBspPanelWaitReady,
+    state' = StateSdkBspPanelReset,
+    v_panelInReset' = true,
+    v_starting' = true,
+    v_holdoffDone' = false,
+    v_partial' = false,
+    lastTransition' = "TR-SDK-BSP-PANEL-LOST-WAITING",
+  }
+  // TR-SDK-BSP-PANEL-LOST-RUNNING (EVT-SDK-BSP-PANEL-LOST): Running -> Reset
+  action tr_sdk_bsp_panel_lost_running = all {
+    state == StateSdkBspPanelRunning,
+    state' = StateSdkBspPanelReset,
+    v_panelInReset' = true,
+    v_starting' = true,
+    v_holdoffDone' = false,
+    v_partial' = false,
+    lastTransition' = "TR-SDK-BSP-PANEL-LOST-RUNNING",
+  }
+  // TR-SDK-BSP-PANEL-RESTART-WAITING (EVT-SDK-BSP-PANEL-START): Waiting for READY -> Reset
   action tr_sdk_bsp_panel_restart_waiting = all {
     state == StateSdkBspPanelWaitReady,
-    state' = StateSdkBspPanelWaitReady,
-    v_panelInReset' = v_panelInReset,
+    state' = StateSdkBspPanelReset,
+    v_panelInReset' = true,
+    v_starting' = true,
     v_holdoffDone' = false,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-RESTART-WAITING",
   }
-  // TR-SDK-BSP-PANEL-RESTART-RUNNING (EVT-SDK-BSP-PANEL-START): Running -> Waiting for READY
+  // TR-SDK-BSP-PANEL-RESTART-RUNNING (EVT-SDK-BSP-PANEL-START): Running -> Reset
   action tr_sdk_bsp_panel_restart_running = all {
     state == StateSdkBspPanelRunning,
-    state' = StateSdkBspPanelWaitReady,
-    v_panelInReset' = v_panelInReset,
+    state' = StateSdkBspPanelReset,
+    v_panelInReset' = true,
+    v_starting' = true,
     v_holdoffDone' = false,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-RESTART-RUNNING",
@@ -45,6 +81,7 @@ module sm_sdk_bsp_panel {
     state == StateSdkBspPanelWaitReady,
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = false,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-READY",
@@ -54,6 +91,7 @@ module sm_sdk_bsp_panel {
     state == StateSdkBspPanelRunning,
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = false,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-READY-AGAIN",
@@ -64,6 +102,7 @@ module sm_sdk_bsp_panel {
     not(v_holdoffDone),
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = true,
     v_partial' = v_partial,
     lastTransition' = "TR-SDK-BSP-PANEL-HOLDOFF",
@@ -74,6 +113,7 @@ module sm_sdk_bsp_panel {
     v_holdoffDone,
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = v_partial,
     lastTransition' = "TR-SDK-BSP-PANEL-SEND",
@@ -83,6 +123,7 @@ module sm_sdk_bsp_panel {
     state == StateSdkBspPanelWaitReady,
     state' = StateSdkBspPanelWaitReady,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = true,
     lastTransition' = "TR-SDK-BSP-PANEL-BYTE-WAITING",
@@ -92,6 +133,7 @@ module sm_sdk_bsp_panel {
     state == StateSdkBspPanelRunning,
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = true,
     lastTransition' = "TR-SDK-BSP-PANEL-BYTE-RUNNING",
@@ -101,6 +143,7 @@ module sm_sdk_bsp_panel {
     state == StateSdkBspPanelWaitReady,
     state' = StateSdkBspPanelWaitReady,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-MESSAGE-WAITING",
@@ -110,6 +153,7 @@ module sm_sdk_bsp_panel {
     state == StateSdkBspPanelRunning,
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-MESSAGE-RUNNING",
@@ -120,6 +164,7 @@ module sm_sdk_bsp_panel {
     v_partial,
     state' = StateSdkBspPanelWaitReady,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-TIMEOUT-WAITING",
@@ -130,12 +175,16 @@ module sm_sdk_bsp_panel {
     v_partial,
     state' = StateSdkBspPanelRunning,
     v_panelInReset' = v_panelInReset,
+    v_starting' = v_starting,
     v_holdoffDone' = v_holdoffDone,
     v_partial' = false,
     lastTransition' = "TR-SDK-BSP-PANEL-TIMEOUT-RUNNING",
   }
   action step = any {
     tr_sdk_bsp_panel_start,
+    tr_sdk_bsp_panel_release,
+    tr_sdk_bsp_panel_lost_waiting,
+    tr_sdk_bsp_panel_lost_running,
     tr_sdk_bsp_panel_restart_waiting,
     tr_sdk_bsp_panel_restart_running,
     tr_sdk_bsp_panel_ready,
@@ -151,6 +200,8 @@ module sm_sdk_bsp_panel {
   }
   // INV-SDK-BSP-PANEL-RESET protects REQ-SDK-204, REQ-SDK-021
   val inv_sdk_bsp_panel_reset = v_panelInReset == (state == StateSdkBspPanelReset)
+  // INV-SDK-BSP-PANEL-STARTING protects REQ-SDK-204, REQ-SDK-227
+  val inv_sdk_bsp_panel_starting = v_starting implies v_panelInReset
   // INV-SDK-BSP-PANEL-HOLDOFF protects REQ-SDK-203
   val inv_sdk_bsp_panel_holdoff = v_holdoffDone implies (state == StateSdkBspPanelRunning)
   // INV-SDK-BSP-PANEL-RX-RESET protects REQ-SDK-202

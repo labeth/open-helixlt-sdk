@@ -18,6 +18,9 @@ BY_HAND = {
     "formal/tools/itf2run.py": "turns a counterexample into a regression test",
 }
 
+# features of code that is built for the chip only, where no test runs: clippy for that target is enough
+CHIP_ONLY = {"helixlt-bsp/link-profile", "helixlt-bsp/uart-irq", "lpc43xx-pac/rt"}
+
 
 # TRLC-LINKS: REQ-SDK-070
 def tracked(*patterns):
@@ -95,6 +98,27 @@ class Reachable(unittest.TestCase):
         tests = [Path(f) for f in tracked("*.rs") if "#[test]" in (ROOT / f).read_text()]
         with_tests = {next(p for p in f.parents if p in spaces) for f in tests}
         self.assertEqual([str(s) for s in sorted(with_tests) if not is_tested(str(s), steps)], [])
+
+    # TRLC-LINKS: REQ-SDK-070
+    def test_every_feature_that_code_asks_for_is_checked_in_a_job(self):
+        """`cargo test --workspace` builds the default features only: the others stand in VIEWS of lint.sh."""
+        script = (ROOT / "scripts/lint.sh").read_text()
+        jobs = "\n".join((ROOT / f).read_text() for f in tracked(".github/workflows"))
+        self.assertIn("scripts/lint.sh views", jobs)
+        self.assertIn("scripts/lint.sh nostd", jobs)
+        nostd, views = (script.split(f"\n{name}=(")[1].split("\n)")[0].splitlines() for name in ("NOSTD", "VIEWS"))
+        unchecked = set()
+        for manifest in tracked("crates/*/Cargo.toml"):
+            crate = tomllib.loads((ROOT / manifest).read_text())
+            name, features = crate["package"]["name"], crate.get("features", {})
+            sources = [ROOT / f for f in tracked(f"{Path(manifest).parent}/*.rs")]
+            asked = set(re.findall(r'feature = "([\w-]+)"', "\n".join(f.read_text() for f in sources)))
+            asked |= {f for b in crate.get("bin", []) for f in b.get("required-features", [])}
+            for feature in asked & set(features) - set(features.get("default", [])):
+                lines = nostd if f"{name}/{feature}" in CHIP_ONLY else views
+                if not any(names(line, name) and names(line, feature) for line in lines):
+                    unchecked.add(f"{name}/{feature}")
+        self.assertEqual(sorted(unchecked), [])
 
     # TRLC-LINKS: REQ-SDK-070
     def test_a_script_around_the_compiler_counts_where_cargo_finds_it(self):

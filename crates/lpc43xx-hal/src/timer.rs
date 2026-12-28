@@ -16,6 +16,13 @@ pub struct MicroClock {
     rb: &'static pac::timer0::RegisterBlock,
 }
 
+impl core::fmt::Debug for MicroClock {
+    // TRLC-LINKS: REQ-SDK-010
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("MicroClock")
+    }
+}
+
 impl MicroClock {
     /// As [`MicroTimer::now_us`].
     // TRLC-LINKS: REQ-SDK-010

@@ -3729,6 +3729,40 @@ mod tests {
         assert!(vendor_plan(&synth_package(0x0381_0000, 7)).is_err());
     }
 
+    /// The head of a log of the real simulator with `--loader`, of a synthetic host image: it names the
+    /// image by its SHA-256 before the start event with the CRC-32. The commit id is replaced for the public copy.
+    const REAL_LOADER_LOG: &str = "\
+simulator commit: 9f447bf1cd12e18cbc6962b4c9bc9b4cf96e7543
+emmc-image: c.img sha256=96c90355da91a6162a1cbf4f1c6e47206ad8097d7815258667da3d41438418b5
+run-config: dsp=off inputs=- script=- window=off usbip=off switches=- verdict=- loader=check=crc,fallback=on
+timing mode: exact (DSP link lockstep 1 word, 100 ns steps)
+host-image: record 0 sha256=8f32512dfdc2ae703425cd60ce95fb4850f875e0d79f4784acf50b32908e4b4b
+event: 0.000910000 s start 1: copy 0 crc32=0xd6c01464 pc=0x10000000 sp=0xe7fee7fe wdtof=0
+emmc: 0 blocks written
+";
+
+    // TRLC-LINKS: REQ-SDK-526, REQ-SDK-555
+    #[test]
+    fn a_real_log_with_a_loader_names_its_image() {
+        let sha = "8f32512dfdc2ae703425cd60ce95fb4850f875e0d79f4784acf50b32908e4b4b";
+        let key = |crc| HostImage {
+            sha256: sha.into(),
+            crc32: Some(crc),
+        };
+        let log = REAL_LOADER_LOG;
+        assert_eq!(sim_host_image(log), Some(sha));
+        assert_eq!(ran_host_image(log, &key(0xd6c0_1464)), Ok(()));
+        assert!(ran_host_image(log, &key(0xd6c0_1465)).is_err());
+        assert!(ran_host_image(log, &HostImage::of(b"another")).is_err());
+        assert_eq!(sim_options(log), "loader=check=crc,fallback=on");
+        // record 0 was refused, and the other copy of the same image started
+        let twin = log.replace("copy 0 crc", "copy 1 crc");
+        assert!(ran_host_image(&twin, &key(0xd6c0_1464)).is_err());
+        let none = "host-image: none, the loader started no image\n";
+        assert_eq!(sim_host_image(none), None);
+        assert!(ran_host_image(none, &key(0xd6c0_1464)).is_err());
+    }
+
     // TRLC-LINKS: REQ-SDK-526
     #[test]
     fn a_log_names_the_one_host_image_that_ran() {

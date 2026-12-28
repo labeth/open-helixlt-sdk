@@ -308,10 +308,8 @@ impl Device {
         }
         let on = s.request == 0x03;
         self.halted = self.halted & !bit | if on { bit } else { 0 };
-        Reply::Halt {
-            ep: s.index as u8,
-            on,
-        }
+        let [ep, _] = s.index.to_le_bytes();
+        Reply::Halt { ep, on }
     }
 
     /// The configuration descriptor of the current speed (`other`: of the other speed).

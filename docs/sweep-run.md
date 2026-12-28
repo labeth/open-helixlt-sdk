@@ -72,8 +72,10 @@ separates its words with it).
 | `rescue` | none | A package with the rescue image in record 0, which did the parent's update (§8). Needs `with-host = true`. |
 | `undo` | false | An install with the rescue image: the recoveries write the package of `maker` back instead of completing the install (§8). |
 | `by-maker` | false | The maker's firmware did the parent's update, started by the image of `rescue` after its time (§8). Needs `--chip-restarts` in `run-args`. |
-| `maker` | none | The maker's whole package, for `undo` and for a rescue image that another one writes (§8). |
-| `run-args` | none | Words added to every simulator run, e.g. the loader's choices (§8). Run the parent with the same. |
+| `maker` | none | The maker's whole package. Needed for every install of an image of ours, whose writer it names, and for a rescue image that another one writes (§8). |
+| `sim-repo` | none | The simulator's repository: the parent's commit is checked against the oldest one allowed before the first run, as `attest-sweep` does at the end. |
+| `trial` | false | A test of the driver: a package that `attest-sweep` refuses as no way back to the maker's firmware is taken. |
+| `run-args` | none | Options for the unit, added to every simulator run, e.g. the loader's choices (§8). Run the parent with the same. An option that the simulator does not name in its `run-config:` line is refused. |
 | `density` | sample | `sample`, `every` or `random:K` (as `cut-plan --density`); the gate needs `sample`. |
 | `tears` | `old,new,erased,partial@4,partial@8,partial@12,partial@16,partial@24,partial@256,garbage` | Tear modes per cut write (as `cut-plan --tears`); the gate needs the default, which is `rescue` for a sweep with an image of ours (§8). |
 | `any-record` | smallest record | The record a recovery writes when the cut damaged none. |
@@ -174,6 +176,30 @@ saved. Without it (the simulator could not start, crashed, or was killed) the ru
 unit: the item goes to `failed.txt` with the simulator's last words, nothing is marked done, and the next
 call of the driver runs it again.
 
+**Before the first run.** The driver refuses what the record at the end would refuse whatever the cuts show:
+
+- the parent's logs go through the checks of `attest-sweep` (complete, exact, no late call, the known sites, the
+  image that wrote, the options for the unit);
+- the packages of `package`, `rescue` and `maker` are those that `attest-sweep` takes for this kind of sweep;
+- the client is the build that did the parent's update (not checked with `client =`), and takes `client-args`;
+- the verdict rules have the milestones that the results have to show;
+- a trial run of 0.1 s from the parent's card (`OUT/trial.log`) with `run-args`, `keys` and `rules`: the simulator
+  takes them, is the parent's commit, names the same options for the unit, holds FS6 and FS12, and names the image
+  that starts.
+
+These can only show later:
+
+- in every run: a boot-ROM or identity access that the known-sites file does not have, a late call, an address in
+  the verdict rules that is never reached;
+- in every cut: no recovery, a stray write, a recovery without the DSPs that does not end `recovered`, keys that
+  are ignored twice, an unreadable sector that stays so;
+- in way back (b): no recovery through the failed start for one kind of damage to record 1;
+- a simulator, client, rules file, known-sites file or package that is replaced while the sweep runs, a full disk;
+- at `attest-sweep`: no `--no-dsp-evidence`, and without `sim-repo =` a simulator that is too old.
+
+So begin with a few cuts of each kind (`only =`) and read `results.txt`, `failed.txt` and the last lines of the output.
+The finished steps count in the whole sweep with the same `out`.
+
 ## 4. Resuming and disk
 
 Every finished step leaves a `done` file. Run the same command again to continue after an
@@ -260,9 +286,9 @@ Each sweep needs a card, a parent run and a configuration of its own. `VENDOR.hx
 
 | Sweep | Card made from | `package` | Parent's client options | More keys |
 |---|---|---|---|---|
-| Install, written by the maker's firmware | `VENDOR.hxf` | `rescue.hxf` | `--send-host-records` | `with-host = true` |
-| Way back, record 0 alone | `HOLDS.hxf` | the maker's record 0 | `--rescue-unit` | `with-host = true`, `rescue = rescue.hxf` |
-| Way back, whole package | `HOLDS.hxf` | `VENDOR.hxf` | `--rescue-unit` | the same |
+| Install, written by the maker's firmware | `VENDOR.hxf` | `rescue.hxf` | `--send-host-records` | `with-host = true`, `maker = VENDOR.hxf` |
+| Way back, record 0 alone (never recorded: not a whole package) | `HOLDS.hxf` | the maker's record 0 | `--rescue-unit` | `with-host = true`, `rescue = rescue.hxf`, `trial = true` |
+| Way back, whole package | `HOLDS.hxf` | `VENDOR.hxf` | `--rescue-unit` | `with-host = true`, `rescue = rescue.hxf` |
 | Install, undone | `VENDOR.hxf` | `rescue.hxf` | `--send-host-records` (the parent of the row above will do) | `with-host = true`, `undo = true`, `maker = VENDOR.hxf` |
 | Way back by the maker's firmware (b), 1 before 0 | `HOLDS.hxf` | `VENDOR.hxf` | `--send-host-records` | `with-host = true`, `rescue = rescue.hxf`, `by-maker = true`, `run-args` with `--chip-restarts 1` |
 | The same, 0 before 1 | `HOLDS.hxf` | `VENDOR.hxf` | `--send-host-records --record0-first` | the same |
@@ -293,8 +319,8 @@ Each sweep needs a card, a parent run and a configuration of its own. `VENDOR.hx
 - **Loader.** What the unit's own loader checks is not known, so each choice is a sweep with an `out` and a parent
   of its own. The `run-config:` line of a run names its options for the unit (`loader=`, `chip-restarts=`,
   `emmc-addressing=` and others). The parent and every other run have to name the same ones, else the sweep is refused, and
-  its run line holds them (`options=`). With `--loader` the simulator names the image that started by the CRC-32 in
-  its event line; one that names the SHA-256 there too is read as well, and both have to fit. The driver asks only whether record 0 is whole. With a loader that accepts a torn image
+  its run line holds them (`options=`). With `--loader` the simulator names the image that started by its CRC-32 in
+  the event line, and a newer one by its SHA-256 too; both have to fit. The driver asks only whether record 0 is whole. With a loader that accepts a torn image
   (`check=header`), or none that falls back, the run then shows what happens; it can end as not recovered.
 - **Verdict rules.** One file for all runs of a sweep. For a card that ends with the maker's firmware `normal-boot` is
   the maker's normal start; for one that ends with the rescue image it is the start of its service. A sweep with

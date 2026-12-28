@@ -226,14 +226,14 @@ fn hello<T: Transport>(c: &mut Client<'_, T>) -> Result<(String, Option<[u8; 32]
     Ok((text, hash.filter(|h| *h != [0; 32])))
 }
 
-/// Do `f` on a diagnostics stream of its own; `limit`: the longest wait for one answer. The stream is
-/// closed again.
+/// Do `f` on a diagnostics stream of its own, which is closed again. The longest wait for one answer is that
+/// of the transport, as a simulator is much slower than a unit ([`Transport::reply_timeout`]).
 // TRLC-LINKS: REQ-SDK-548
 fn with_stream<T: Transport, R>(
     t: &mut T,
-    limit: Duration,
     f: impl FnOnce(&mut Client<'_, T>) -> Result<R, String>,
 ) -> Result<R, String> {
+    let limit = t.reply_timeout();
     let mut c = Client {
         t,
         stream: Stream::open(LOCAL, PORT, StreamGuesses::default()),
@@ -248,18 +248,18 @@ fn with_stream<T: Transport, R>(
 
 /// The hash of the build that runs on `t`, as built, before packaging; `None`: it was not packaged.
 // TRLC-LINKS: REQ-SDK-548, REQ-SDK-556
-pub fn programs<T: Transport>(t: &mut T, limit: Duration) -> Result<Option<[u8; 32]>, String> {
-    with_stream(t, limit, |c| Ok(hello(c)?.1))
+pub fn programs<T: Transport>(t: &mut T) -> Result<Option<[u8; 32]>, String> {
+    with_stream(t, |c| Ok(hello(c)?.1))
 }
 
 /// Let the next update session on `t` write record 0 although the rescue image can read neither host copy.
 /// The unlock ends with that session or this connection. Only for a transport that may write.
 // TRLC-LINKS: REQ-SDK-557
-pub fn unlock<T: Transport>(t: &mut T, limit: Duration) -> Result<(), String> {
+pub fn unlock<T: Transport>(t: &mut T) -> Result<(), String> {
     if !t.may_write() {
         return Err("the unit was opened without a write authorization".into());
     }
-    with_stream(t, limit, |c| {
+    with_stream(t, |c| {
         hello(c)?;
         c.ask(UNLOCK, [UNLOCK_WORD, 0, 0]).map(drop)
     })
@@ -290,8 +290,8 @@ pub(crate) fn reference_reply(q: &[u8; 20], programs: Option<[u8; 32]>) -> (Vec<
 /// Ask the rescue image on `t` which build it is; `limit`: the longest wait for one answer. The
 /// stream is closed again. An error says why the build is not known, and nothing else.
 // TRLC-LINKS: REQ-SDK-548
-pub fn build<T: Transport>(t: &mut T, limit: Duration) -> Result<Build, String> {
-    with_stream(t, limit, |c| {
+pub fn build<T: Transport>(t: &mut T) -> Result<Build, String> {
+    with_stream(t, |c| {
         let (text, programs) = hello(c)?;
         Ok(Build {
             text,
@@ -409,6 +409,12 @@ mod tests {
         fn target(&self) -> Target {
             Target::Model
         }
+        fn reply_timeout(&self) -> Duration {
+            LIMIT
+        }
+        fn may_write(&self) -> bool {
+            true
+        }
         fn send(&mut self, t: &[u8]) -> Result<(), TransportError> {
             for m in split(t).0 {
                 assert_eq!((m.src, m.dst), (LOCAL, PORT));
@@ -451,7 +457,7 @@ mod tests {
     fn the_build_of_the_package_is_recognized() {
         let p = install(0xA5);
         let mut u = Rescue::new(&p);
-        let b = build(&mut u, LIMIT).unwrap();
+        let b = build(&mut u).unwrap();
         assert!(u.asked.iter().all(|op| [HELLO, CRC].contains(op)));
         assert_eq!(u.stream.unwrap().state, State::Closed);
         let shown = b.to_string();
@@ -472,7 +478,7 @@ mod tests {
     fn nothing_else_is_claimed_to_be_the_build() {
         let p = install(0xA5);
         let refused = |u: &mut Rescue, pkg: &Package, want: &str| {
-            let b = build(u, LIMIT).unwrap();
+            let b = build(u).unwrap();
             let e = is_build_of(&b, pkg).unwrap_err();
             assert!(e.contains("NOT shown") && e.contains(want), "{want}: {e}");
         };
@@ -503,11 +509,14 @@ mod tests {
     fn an_unknown_build_is_said_to_be_unknown() {
         let mut u = Rescue::new(&install(1));
         u.version = 1;
-        assert!(build(&mut u, LIMIT).unwrap_err().contains("version 1"));
+        assert!(build(&mut u).unwrap_err().contains("version 1"));
         let mut u = Rescue::new(&install(1));
         u.silent = true;
         let start = Instant::now();
-        assert!(build(&mut u, LIMIT).unwrap_err().contains("no answer"));
-        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(build(&mut u).unwrap_err().contains("no answer"));
+        assert!(programs(&mut u).unwrap_err().contains("no answer"));
+        assert!(unlock(&mut u).unwrap_err().contains("no answer"));
+        // each waits for the transport's time and no other
+        assert!((LIMIT * 3..LIMIT * 12).contains(&start.elapsed()));
     }
 }

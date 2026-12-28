@@ -86,6 +86,9 @@ jobs:
       - name: test
         working-directory: open-helixlt-sdk
         run: cargo test --workspace
+      - name: clippy and test of what the default features leave out (VIEWS in the script)
+        working-directory: open-helixlt-sdk
+        run: scripts/lint.sh views   # the host drivers of helixlt-bsp, the M0 and LPC178x views
       - name: DSP template and OHL test on the simulated SHARC
         working-directory: open-helixlt-sdk
         # Builds open-sharc-toolchain and sharc-dbg (open-helixlt-sim) from the sibling checkouts,

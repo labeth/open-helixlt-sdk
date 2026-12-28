@@ -2358,14 +2358,14 @@ fn recoveries_must_not_send_the_end_command() {
 
 // TRLC-LINKS: REQ-SDK-052
 /// The parent must run until the firmware's own reset, with cmd 10 sent and its client named;
-/// `sweep-run` asks before it starts ([`Verifier::check_parent_run`]).
+/// `sweep-run` asks before it starts ([`Verifier::take_parent_run`]).
 #[test]
 fn the_parent_ends_at_the_firmwares_reset() {
     let w = world("parent-end");
     let l = w.line(&item(&w, "logcut:2:"), "recovered");
     let sim = fs::read_to_string(&w.sim).unwrap();
     let upd = fs::read_to_string(&w.upd).unwrap();
-    let pre = || Verifier::new(&w.pkg, false).check_parent_run([&w.sim, &w.upd, &w.wlog, &w.base]);
+    let pre = || Verifier::new(&w.pkg, false).take_parent_run([&w.sim, &w.upd, &w.wlog, &w.base]);
     pre().unwrap();
     for (s, u, what) in [
         (sim.replace(RESET, ""), upd.clone(), "own reset"),

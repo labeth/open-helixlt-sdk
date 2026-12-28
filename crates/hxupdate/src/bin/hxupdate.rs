@@ -465,8 +465,7 @@ struct InspectArgs {
 /// against that package.
 // TRLC-LINKS: REQ-SDK-548
 fn show_build<T: Transport>(t: &mut T, of: Option<&Package>) -> bool {
-    let limit = t.reply_timeout();
-    let build = match diag::build(t, limit) {
+    let build = match diag::build(t) {
         Ok(b) => b,
         Err(why) => {
             println!("rescue image build: not known ({why})");
@@ -845,9 +844,6 @@ fn session_update<T: Transport>(
     (r, seen)
 }
 
-/// The longest wait for one answer of the rescue image's diagnostics.
-const DIAGNOSTICS_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
-
 /// As [`session_update`]. If the rescue image can read neither host copy, the user is asked on `input`
 /// whether to unlock record 0 ([`recovery::UNLOCK_QUESTION`]); after the typed phrase, and nothing else, the
 /// unlock and one more session follow on the same connection. `log` opens the log of a session.
@@ -875,7 +871,7 @@ fn update_or_unlock<T: Transport>(
     }
     let mut second = log()?;
     second.line("unlock of record 0, confirmed by the user".into());
-    if let Err(why) = diag::unlock(tr, DIAGNOSTICS_WAIT) {
+    if let Err(why) = diag::unlock(tr) {
         second.line(format!("the unlock failed: {why}"));
         let e = client::Error::Safety(format!(
             "the unlock failed: {why}. Nothing was written. {}",
@@ -1448,7 +1444,7 @@ fn write_device<B: Bench>(job: &Job, bench: &mut B) -> Result<bool, String> {
 /// goes on whatever the unit answers: this must never keep it from its maker's firmware.
 // TRLC-LINKS: REQ-SDK-556
 fn warn_of_another_build<T: Transport>(job: &Job, tr: &mut T) {
-    let build = diag::programs(tr, DIAGNOSTICS_WAIT);
+    let build = diag::programs(tr);
     let ev = gate::Evidence {
         path: &job.runs,
         known: &job.known,

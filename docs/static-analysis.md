@@ -23,6 +23,7 @@ tool as an error. Install the tools once:
 | `fmt` | rustfmt | yes | defaults |
 | `clippy` | clippy, `-D warnings`, all targets | yes | `[workspace.lints]` in `Cargo.toml`, `clippy.toml` |
 | `nostd` | clippy for the embedded targets (`thumbv7em-none-eabihf`, `thumbv6m-none-eabi`) | yes | `NOSTD` in `scripts/lint.sh` |
+| `views` | clippy and the tests of the code behind features that are off by default, and of the other chip views | yes | `VIEWS` in `scripts/lint.sh` |
 | `ratchet` | clippy with the lints main is not yet clean for, counted per crate | counts may not rise | `lint-ratchet.toml` |
 | `deny` | cargo-deny: advisories, licences, bans, sources | yes | `deny.toml` |
 | `machete` | cargo-machete: unused dependencies | yes | `machete-allow.txt` |

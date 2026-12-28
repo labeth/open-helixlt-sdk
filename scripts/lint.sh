@@ -5,7 +5,7 @@
 #   scripts/lint.sh            all steps
 #   scripts/lint.sh clippy deny   only these steps
 #
-# Steps: fmt clippy nostd ratchet deny machete typos shell python actions c
+# Steps: fmt clippy nostd views ratchet deny machete typos shell python actions c
 # A tool that is not installed is skipped with a note; CI sets LINT_STRICT=1, which makes a
 # missing tool an error. Install: cargo install --locked cargo-deny@0.22.3 cargo-machete@0.9.1
 # typos-cli@1.40.0; pip install --user ruff; go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7.
@@ -23,6 +23,7 @@ DENY_WORKSPACES=()
 NOSTD=(
     ".:adsp2146x-defs:thumbv7em-none-eabihf"
     ".:helixlt-bsp:thumbv7em-none-eabihf:host"
+    ".:helixlt-bsp:thumbv7em-none-eabihf:host,uart-irq,link-profile"
     ".:helixlt-bsp:thumbv6m-none-eabi"
     ".:lpc43xx-hal:thumbv7em-none-eabihf:m4,rt"
     ".:lpc43xx-hal:thumbv6m-none-eabi:m0,rt"
@@ -34,6 +35,17 @@ NOSTD=(
     "templates/panel:helixlt-panel-template:thumbv7em-none-eabi"
     "templates/host:helixlt-host-m4:thumbv7em-none-eabihf"
     "templates/host:helixlt-host-m0:thumbv6m-none-eabi"
+)
+# Code and tests behind a feature that is off by default, or the other view of a chip: on the host,
+# "workspace:cargo flags". The step `views` runs clippy and the tests of each.
+VIEWS=(
+    ".:-p helixlt-bsp --features host"
+    ".:-p helixlt-bsp --no-default-features --features host"
+    ".:-p lpc43xx-hal --no-default-features --features m0"
+    ".:-p lpc43xx-pac --no-default-features --features m0"
+    ".:-p lpc40xx-hal --no-default-features --features lpc178x"
+    ".:-p lpc40xx-pac --no-default-features --features lpc178x"
+    ".:-p adsp2146x-defs --features gen"
 )
 # C checks (compile with warnings, clang-tidy, cppcheck): scripts/c-check.sh, if present.
 # ---------------------------------------------------------------------------------------------
@@ -97,6 +109,18 @@ s_nostd() {
         inws "$w" cargo clippy -p "$p" --target "$t" "${feat[@]}" -- -D warnings $a
     done
 }
+s_views() {
+    local e w f a
+    for e in "${VIEWS[@]}"; do
+        w=${e%%:*} f=${e#*:}
+        a=$(ratchet_allows "$w")
+        echo "-- $f"
+        # shellcheck disable=SC2086 # one word per flag
+        inws "$w" cargo clippy $f --all-targets -- -D warnings $a
+        # shellcheck disable=SC2086
+        inws "$w" cargo test $f
+    done
+}
 s_ratchet() {
     [ -f lint-ratchet.toml ] || return 0
     run python3 scripts/lint-ratchet.py --config lint-ratchet.toml
@@ -152,7 +176,7 @@ s_c() {
     run scripts/c-check.sh
 }
 
-ALL=(fmt clippy nostd ratchet deny machete typos shell python actions c)
+ALL=(fmt clippy nostd views ratchet deny machete typos shell python actions c)
 STEPS=("$@")
 [ ${#STEPS[@]} -gt 0 ] || STEPS=("${ALL[@]}")
 for CUR in "${STEPS[@]}"; do
