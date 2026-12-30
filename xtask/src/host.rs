@@ -211,9 +211,9 @@ fn simulator(ctx: &Ctx) -> Result<PathBuf, String> {
     if let Some(p) = std::env::var_os("HELIXLT_SIM") {
         return Ok(PathBuf::from(p));
     }
-    let repo = ctx.root.join("../open-helixlt-sim");
+    let repo = ctx.root.join("../open-helix-sim");
     if !repo.join("Cargo.toml").exists() {
-        return Err("simulator not found: set HELIXLT_SIM or check out ../open-helixlt-sim".into());
+        return Err("simulator not found: set HELIXLT_SIM or check out ../open-helix-sim".into());
     }
     let tdir = ctx.root.join("target/sim");
     let mut cmd = cargo();
@@ -226,7 +226,7 @@ fn simulator(ctx: &Ctx) -> Result<PathBuf, String> {
 }
 
 /// Rebuild the host image with the semihosting exit and run every built image in the
-/// simulator (`helixlt-sim run`, open-helixlt-sim CLI).
+/// simulator (`helixlt-sim run`, open-helix-sim CLI).
 // TRLC-LINKS: REQ-SDK-030
 // TRLC-LINKS: REQ-SDK-031
 pub fn run_sim(ctx: &Ctx, _images: &[Image]) -> Result<(), String> {
@@ -687,10 +687,10 @@ fn simulator_jit(ctx: &Ctx) -> Result<PathBuf, String> {
     if let Some(p) = std::env::var_os("HELIXLT_SIM_JIT") {
         return Ok(PathBuf::from(p));
     }
-    let repo = ctx.root.join("../open-helixlt-sim");
+    let repo = ctx.root.join("../open-helix-sim");
     if !repo.join("Cargo.toml").exists() {
         return Err(
-            "simulator not found: set HELIXLT_SIM_JIT or check out ../open-helixlt-sim".into(),
+            "simulator not found: set HELIXLT_SIM_JIT or check out ../open-helix-sim".into(),
         );
     }
     let tdir = ctx.root.join("target/sim-jit");

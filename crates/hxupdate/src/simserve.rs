@@ -1,6 +1,6 @@
 // ENGMODEL-OWNER-UNIT: FU-SDK-HXUPDATE
 //! The reference unit exported over USB/IP by the simulator's USB stack (`usbip` crate of
-//! open-helixlt-sim): bus-level USB host model, USB/IP server, and a model device whose
+//! open-helix-sim): bus-level USB host model, USB/IP server, and a model device whose
 //! interface 0 is [`SimDevice`]. Power cuts drop the device off the bus; `reboot` starts the
 //! unit again and plugs it back.
 

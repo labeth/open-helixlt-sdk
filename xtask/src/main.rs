@@ -77,7 +77,7 @@ fn usage() -> ! {
     eprintln!(
         "usage: cargo xtask <build|run|link-test|panel-test|wwdt-test|tools|probe --sim> [--release] [--only host|panel|dsp] [--dsp-ldr FILE]\n\
          build:     build all templates into target/images/\n\
-         run:       build, then run them in helixlt-sim (env HELIXLT_SIM or ../open-helixlt-sim)\n\
+         run:       build, then run them in helixlt-sim (env HELIXLT_SIM or ../open-helix-sim)\n\
          link-test: build the DSP template, then the DSP link resync test in a reduced board\n\
          panel-test: build, then check host → panel frames on the wire (simulator)\n\
          wwdt-test: build, then check the watchdog resets the simulated chip\n\

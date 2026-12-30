@@ -262,7 +262,7 @@ architecture:
   composition:
     subsystems:
     - id: SUB-SIMULATOR
-      name: open-helixlt-sim
+      name: open-helix-sim
       dependency: sim
       publication: public
       description: Every template and package runs here before a unit.

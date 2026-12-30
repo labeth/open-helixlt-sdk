@@ -154,7 +154,7 @@ sweeps. `gateTests` pins the rule's corner cases.
 
 The same tooling (copied `formal/tools/`, own `formal/check.sh` and workflow):
 open-helixlt-firmware `formal/engine/looper.qnt` and `tempo.qnt` (the looper, the transport
-and its sync correction; docs/formal-verification.md there), and open-helixlt-sim
+and its sync correction; docs/formal-verification.md there), and open-helix-sim
 `formal/cosim/cosim.qnt` (the co-simulation scheduler with `--exact`). The firmware's update
 service is replayed against this repository's `update.qnt`
 (open-helixlt-firmware host/crates/ohfw-update/tests/quint_replay.rs).

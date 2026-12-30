@@ -6,7 +6,7 @@ module:
   title: open-helixlt-sdk engineering model
   introduction: 'Everything needed to write, build, package, load and debug your own Helix LT firmware: register
     access and drivers for its chips, the board support package, firmware templates, the update-package builder
-    and the USB update and recovery client - built and tested against open-helixlt-sim and open-sharc-toolchain.'
+    and the USB update and recovery client - built and tested against open-helix-sim and open-sharc-toolchain.'
   kind: system
 documents:
   catalog: [catalog.yml, catalog-*.yml]
@@ -19,7 +19,7 @@ documents:
   decisions: [decisions.yml]
 dependencies:
 - alias: sim
-  path: github.com/labeth/open-helixlt-sim/model@v0
+  path: github.com/labeth/open-helix-sim/model@v0
   version: v0.1.0
   publications:
   - public

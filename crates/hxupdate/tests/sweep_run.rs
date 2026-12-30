@@ -1174,7 +1174,7 @@ impl World {
     }
 
     fn attest_with(&self, more: &[&str]) -> (bool, String) {
-        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../open-helixlt-sim");
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../open-helix-sim");
         let _ = fs::remove_file(self.dir.join("runs.txt"));
         let o = Command::new(env!("CARGO_BIN_EXE_hxupdate"))
             .arg("attest-sweep")

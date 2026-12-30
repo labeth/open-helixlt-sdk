@@ -219,7 +219,7 @@ A normal start that counted also leaves a `start` file; delete that too to run t
 ## 5. Recording the sweep
 
     hxupdate attest-sweep PKG.hxf --plan logcut --results OUT/results.txt \
-        --sim-repo /path/to/open-helixlt-sim --no-dsp-evidence notes/nodsp.md \
+        --sim-repo /path/to/open-helix-sim --no-dsp-evidence notes/nodsp.md \
         --known-sites /path/to/firmware/known-sites.txt
 
 `--no-dsp-evidence` names where the equivalence of recoveries without the DSPs is shown.

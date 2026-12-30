@@ -11,7 +11,7 @@ hxpkg = { path = "../hxpkg" }
 clap = { version = "4.5", features = ["derive"] }
 nusb = "0.2"
 sha2 = "0.10"
-usbip = { path = "../../../open-helixlt-sim/crates/usbip" }
+usbip = { path = "../../../open-helix-sim/crates/usbip" }
 
 [build-dependencies]
 # the wire digest (build.rs)

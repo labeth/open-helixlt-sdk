@@ -14,7 +14,7 @@ architecture:
     owner: FU-SDK-HXUPDATE
   - id: IF-SDK-UPD-SIM-LOG
     name: Simulator log input
-    protocol: 'Text log of an open-helixlt-sim run (simulator commit, timing mode, timing, rom, ident and snapshot
+    protocol: 'Text log of an open-helix-sim run (simulator commit, timing mode, timing, rom, ident and snapshot
       lines), read by attest-timing and attest-sweep'
     owner: FU-SDK-HXUPDATE
   - id: IF-SDK-UPD-KNOWN-SITES

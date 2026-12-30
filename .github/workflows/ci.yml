@@ -43,8 +43,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -61,8 +61,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -101,7 +101,7 @@ jobs:
         run: scripts/lint.sh views   # the host drivers of helixlt-bsp, the M0 and LPC178x views
       - name: DSP template and OHL test on the simulated SHARC
         working-directory: open-helixlt-sdk
-        # Builds open-sharc-toolchain and sharc-dbg (open-helixlt-sim) from the sibling checkouts,
+        # Builds open-sharc-toolchain and sharc-dbg (open-helix-sim) from the sibling checkouts,
         # runs templates/dsp/test/ohl_test.c with the host cc and, compiled by sharc-cc, on the
         # SHARC simulator (known-answer CRC shared with helixlt_bsp::ohl), then builds dsp.ldr.
         run: cargo xtask build --only dsp
@@ -135,8 +135,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -147,8 +147,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -206,8 +206,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -218,8 +218,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -259,8 +259,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -271,8 +271,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -322,8 +322,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -334,8 +334,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -382,8 +382,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -394,8 +394,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -440,8 +440,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -452,8 +452,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -496,8 +496,8 @@ jobs:
           fetch-depth: 0   # enghealth check compares with the base revision
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sim
-          path: open-helixlt-sim
+          repository: labeth/open-helix-sim
+          path: open-helix-sim
           fetch-depth: 0   # tests of hxupdate ask its history whether one commit follows another
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -508,8 +508,8 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
-          repository: labeth/open-helixlt-sounds
-          path: open-helixlt-sounds
+          repository: labeth/open-sharc-sounds
+          path: open-sharc-sounds
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -538,7 +538,7 @@ jobs:
           {
             echo 'schemaVersion: 3'
             echo 'replacements:'
-            for r in open-helixlt-sim open-sharc-toolchain open-helixlt-sdk open-helixlt-sounds open-helixlt-firmware; do
+            for r in open-helix-sim open-sharc-toolchain open-helixlt-sdk open-sharc-sounds open-helixlt-firmware; do
               echo "- module: github.com/labeth/$r/model@v0"
               echo "  path: ./$r/model"
             done

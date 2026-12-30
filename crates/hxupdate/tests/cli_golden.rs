@@ -220,7 +220,7 @@ fn sim_log() -> String {
 }
 
 fn sim_repo() -> String {
-    let r = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../open-helixlt-sim");
+    let r = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../open-helix-sim");
     r.display().to_string()
 }
 

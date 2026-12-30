@@ -13,7 +13,7 @@ hxpkg = { path = "../crates/hxpkg" }
 helixlt-bsp = { path = "../crates/helixlt-bsp" }
 # Reads the panel firmware ELF (segments, version symbol); see src/panel.rs.
 # USB/IP client for the bring-up probe scenario (reads the report over bulk IN), as hxupdate.
-usbip = { path = "../../open-helixlt-sim/crates/usbip" }
+usbip = { path = "../../open-helix-sim/crates/usbip" }
 object = { version = "0.39", default-features = false, features = ["read_core", "elf", "std"] }
 
 [lints]

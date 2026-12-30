@@ -263,7 +263,7 @@ impl Files {
         self.put("results.txt", results.as_bytes());
         let _ = fs::remove_file(self.dir.join("runs.txt"));
         let at = |f: &str| self.dir.join(f);
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../open-helixlt-sim");
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../open-helix-sim");
         let o = Command::new(env!("CARGO_BIN_EXE_hxupdate"))
             .arg("attest-sweep")
             .arg(at("pkg.hxf"))

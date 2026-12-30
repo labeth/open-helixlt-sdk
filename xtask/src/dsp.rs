@@ -169,14 +169,16 @@ fn host_test(tpl: &Path, work: &Path) -> Result<(), String> {
     run(&mut Command::new(&exe))
 }
 
-/// The tests built with sharc-cc and run on the simulated SHARC (sharc-dbg of open-helixlt-sim).
+/// The tests built with sharc-cc and run on the simulated SHARC (sharc-dbg of open-helix-sim).
 impl DspBuild<'_> {
     /// Both tests. Skipped with a note when no simulator checkout is found (`SHARC_DBG` names a
     /// sharc-dbg binary).
     // TRLC-LINKS: REQ-SDK-031
     fn sharc_tests(&self) -> Result<(), String> {
         let Some(dbg) = sharc_dbg(self.ctx)? else {
-            eprintln!("xtask: dsp: no ../open-helixlt-sim (or SHARC_DBG); skipping the SHARC runs of test/");
+            eprintln!(
+                "xtask: dsp: no ../open-helix-sim (or SHARC_DBG); skipping the SHARC runs of test/"
+            );
             return Ok(());
         };
         self.ohl_test(&dbg)?;
@@ -304,13 +306,13 @@ fn printed_value(text: &str, name: &str) -> Option<u32> {
 /// CRC of the known-answer frame (same constant in test/ohl_test.c and helixlt_bsp::ohl).
 const OHL_KNOWN_CRC: u32 = 0xF7BC_B8B1;
 
-/// sharc-dbg: `SHARC_DBG`, or built from the sibling ../open-helixlt-sim into target/sim.
+/// sharc-dbg: `SHARC_DBG`, or built from the sibling ../open-helix-sim into target/sim.
 // TRLC-LINKS: REQ-SDK-031
 fn sharc_dbg(ctx: &Ctx) -> Result<Option<PathBuf>, String> {
     if let Some(p) = std::env::var_os("SHARC_DBG") {
         return Ok(Some(PathBuf::from(p)));
     }
-    let repo = ctx.root.join("../open-helixlt-sim");
+    let repo = ctx.root.join("../open-helix-sim");
     if !repo.join("Cargo.toml").exists() {
         return Ok(None);
     }

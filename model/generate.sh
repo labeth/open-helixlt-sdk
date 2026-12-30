@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PATH="$PATH:$HOME/.local/bin"   # CLIs already on PATH (CI: go install) come first
 # Model workspace: the nearest engmod.work.yml above the checkout (or ENGMOD_WORK) maps the sibling models
-# (open-helixlt-sim, open-sharc-toolchain, open-helixlt-sdk) to their checkouts; see the replacements in open-helixlt.work.yml.
+# (open-helix-sim, open-sharc-toolchain, open-helixlt-sdk) to their checkouts; see the replacements in open-helixlt.work.yml.
 out=model/generated
 mkdir -p "$out"
 # engview, engquint and the validation gate of engtrace (v0.14.2) do not compose the dependencies, so they refuse

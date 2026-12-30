@@ -436,7 +436,7 @@ pub enum WritePolicy {
 }
 
 /// A window of the device exposed as its own block device (USB drive mode,
-/// open-helixlt-sounds docs/usb-drive.md): window LBA `n` is device sector `first + n`.
+/// open-sharc-sounds docs/usb-drive.md): window LBA `n` is device sector `first + n`.
 // TRLC-LINKS: REQ-SDK-021
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SectorWindow {

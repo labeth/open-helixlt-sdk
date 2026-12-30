@@ -22,8 +22,8 @@ packs from a folder.
 
 The workspace and the model depend on the sibling repositories, which are public. Every job checks
 them out next to this repository with `actions/checkout`, without a key or another secret:
-`open-helixlt-sim`, `open-sharc-toolchain`,
-`open-helixlt-sounds`, `open-helixlt-firmware`; the job `rust` also `open-sharc-sim`, at `SHARC_SIM_REF`, because
+`open-helix-sim`, `open-sharc-toolchain`,
+`open-sharc-sounds`, `open-helixlt-firmware`; the job `rust` also `open-sharc-sim`, at `SHARC_SIM_REF`, because
 it builds the compiler, whose workspace names it.
 
 The compiler is checked out at `TOOLCHAIN_REF`, the commit in the firmware's

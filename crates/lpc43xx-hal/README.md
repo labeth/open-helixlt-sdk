@@ -26,5 +26,5 @@ fit; no executor, no allocation (ADR-SDK-HAL-BLOCKING). Register values cite UM1
 
 Not yet: iso dTD rings for gap-free USB audio, I2S with GPDMA, IDMAC for SD/MMC, interrupt-driven variants.
 
-Register-level behaviour is verified by running the templates in `open-helixlt-sim`; pure
+Register-level behaviour is verified by running the templates in `open-helix-sim`; pure
 encoders are unit-tested here.

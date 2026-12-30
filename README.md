@@ -23,12 +23,12 @@
 Everything needed to write, build, package, load and debug your own firmware for the Helix LT:
 register-access crates and drivers for its chips, a board support package, runtimes, firmware
 templates, the update-package builder and the USB update/recovery tool. Built and tested against
-the simulator `open-helixlt-sim` and the SHARC toolchain `open-sharc-toolchain`.
+the simulator `open-helix-sim` and the SHARC toolchain `open-sharc-toolchain`.
 See `docs/architecture.md`. The tests on GitHub are new and have not had a complete green run yet.
 An earlier history of this repository exists and is kept private.
 
 Before the first build run `scripts/registers.sh`, once: it makes the register-access code from the chip maker's files, which
-it fetches from the network and checks. The build also needs `open-sharc-toolchain`, `open-sharc-sim` and `open-helixlt-sim` beside this
+it fetches from the network and checks. The build also needs `open-sharc-toolchain`, `open-sharc-sim` and `open-helix-sim` beside this
 folder. Then `cargo xtask build` builds the templates, `cargo xtask run` runs them in the simulator, and `cargo test --workspace` runs the
 tests. [Getting started](https://github.com/labeth/open-helixlt/blob/main/docs/getting-started.md) names the tools.
 

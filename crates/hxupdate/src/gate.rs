@@ -343,7 +343,7 @@ pub fn record_run(path: &Path, run: &SimRun) -> std::io::Result<()> {
 pub const RUN_MODEL: &str = "model";
 /// Power-cut sweep through the simulator's USB stack against the reference unit.
 pub const RUN_USBIP_REFERENCE: &str = "usbip-reference";
-/// Update against an external simulator (the unit's own firmware in open-helixlt-sim).
+/// Update against an external simulator (the unit's own firmware in open-helix-sim).
 pub const RUN_USBIP_EXTERNAL: &str = "usbip-external";
 /// Power-cut sweep against the simulator running the unit's own firmware, with cuts injected
 /// through the board's power-cut hook.
