@@ -154,7 +154,7 @@ impl Pace for Busy<'_> {
 struct Idle<'a, 'b> {
     timer: &'a MicroTimer,
     idle: &'b mut dyn FnMut(),
-    /// Time of the last `idle` call by [`Pace::tick`].
+    /// Time of the last `idle` call, by [`Pace::tick`] or [`Pace::wait`].
     last: u32,
 }
 
@@ -171,16 +171,13 @@ impl Pace for Idle<'_, '_> {
             (self.idle)();
         }
     }
-    /// Wait `us`, calling `idle` about every millisecond.
+    /// Wait `us`, calling `idle` about every millisecond. The millisecond goes on from one wait to the
+    /// next: a stream clears memory in hundreds of short blocks, each with a wait of some µs.
     // TRLC-LINKS: REQ-SDK-200
     fn wait(&mut self, us: u32) {
         let t0 = self.timer.now_us();
-        let mut last = t0;
         while self.timer.now_us().wrapping_sub(t0) < us {
-            if self.timer.now_us().wrapping_sub(last) >= 1000 {
-                last = self.timer.now_us();
-                (self.idle)();
-            }
+            self.tick();
         }
     }
 }
