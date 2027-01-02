@@ -405,7 +405,7 @@ int ohl_recv(struct ohl *o, uint32_t *type, uint32_t *buf, uint32_t cap, uint32_
         h = o->in[o->in_head];
         t = h >> 16;
         len = h & 0xFFFFu;
-        if (o->in_len < len + 1u)
+        if (o->in_len < len + 1u || len >= OHL_IN_WORDS) /* (the ring never holds more) */
             return 0;
         ring_out(buf, o->in, (o->in_head + 1u) % OHL_IN_WORDS, len < cap ? len : cap);
         o->in_head = (o->in_head + len + 1u) % OHL_IN_WORDS;
@@ -465,6 +465,8 @@ int ohl_on_frame(struct ohl *o, const uint32_t *f)
     win = B8(f[1]);
     count = f[2] >> 16;
     len = f[2] & 0xFFFFu;
+    if (len > OHL_MAX_PAYLOAD) /* (ohl_valid takes no longer one) */
+        len = OHL_MAX_PAYLOAD;
     /* Count not ahead of the last one: a peer transmit buffer sent again (up to ring size - 1
      * frames old). Ignored entirely, before any epoch handling (docs §3). */
     if (o->have_count && !o->restart_pending && ((count - o->last_count - 1u) & 0xFFFFu) >= 0x8000u) {
