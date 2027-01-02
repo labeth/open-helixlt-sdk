@@ -27,9 +27,9 @@ env:
   NIGHTLY: nightly-2026-11-26     # Miri and cargo-fuzz only (docs/static-analysis.md)
   EMG_COMMIT: 00d3f0ed0e1ac890475ecf0a38b512ed662c35fb   # engineering-model-go v0.22.0
   # the compiler: the commit in the firmware's dsp/TOOLCHAIN_PIN
-  TOOLCHAIN_REF: 547b370b4e40e6430ab525c48f5593e1f8d9fbfc
+  TOOLCHAIN_REF: 48253a35d69553e84f17f995d68ede110135b949
   # the public DSP simulator, which cargo reads with the compiler's workspace: the firmware's dsp/SHARC_SIM_PIN
-  SHARC_SIM_REF: 21f9ec6ec5e7acc8e500daea01cc4d5ca5d6cca7
+  SHARC_SIM_REF: 0e56641637b8e7d09e2cbf49cd66d8e3a4d1ae5b
   DENY_VERSION: '0.22.3'          # cargo-deny; the place of --config differs between versions
 # The runners' system has its version named: gcc, clang-tidy and cppcheck come with it, and each version reports other things.
 jobs:
